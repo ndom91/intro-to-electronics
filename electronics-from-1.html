@@ -82,6 +82,25 @@
   li { margin: 6px 0; }
   li::marker { color: var(--muted); }
 
+  /* ---------- worked examples ---------- */
+  .vir { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: center; margin: 8px 0 24px; max-width: var(--measure); }
+  .vir svg { width: 150px; height: auto; }
+  .vir ul { list-style: none; padding: 0; margin: 0; font-family: var(--din); font-size: 18px; }
+  .vir li { margin: 4px 0; }
+  .vir li span { font-family: var(--sans); font-size: 15px; color: var(--muted); margin-left: 8px; }
+  .examples { display: grid; gap: 16px; margin: 20px 0 28px; }
+  .example { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; align-items: start; }
+  .example .ex-kicker { font-family: var(--din); font-size: 14px; color: var(--muted); }
+  .example h4 { font-size: 19px; margin: 2px 0 8px; }
+  .example p { margin: 0 0 10px; }
+  .example p:last-child { margin-bottom: 0; }
+  .work { display: grid; gap: 2px; font-family: var(--din); font-size: 18px; background: var(--surface-2); border-radius: 8px; padding: 10px 14px; margin: 4px 0 12px; font-variant-numeric: tabular-nums; }
+  .work .ans { color: var(--signal); }
+  .unk { color: var(--signal); font-weight: 700; }
+  .heatbars { display: grid; gap: 8px; margin: 4px 0 12px; }
+  .heatbars div { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 10px; font-family: var(--din); font-size: 16px; }
+  .heatbars i { display: block; height: 16px; border-radius: 3px; background: var(--ink); }
+  @media (max-width: 640px) { .example, .vir { grid-template-columns: 1fr; } .example svg { max-width: 300px; } }
   /* ---------- weight 1: "In short" (the key rule) ---------- */
   .tldr { background: var(--ink); color: #e9f0ee; border-radius: var(--radius); padding: 20px 24px; margin: 0 0 32px; max-width: none !important; }
   .tldr .label { display: block; font-family: var(--din); font-size: 15px; color: #9ec5f0; margin-bottom: 6px; }
@@ -429,6 +448,7 @@
   <a href="#start" data-sec="start"><span class="num">★</span>Start here</a>
   <hr>
   <a href="#basics" data-sec="basics" data-quiz="basics"><span class="num">0</span>The mental model</a>
+  <a class="sub" href="#ohms-law">Ohm's law, worked through</a>
   <a href="#resistors" data-sec="resistors" data-quiz="resistors"><span class="num">1</span>Why that resistor?</a>
   <a class="sub" href="#leds">Limiting current</a>
   <a class="sub" href="#pullups">Pull-ups &amp; pull-downs</a>
@@ -536,6 +556,121 @@
   <h3>Rule 4: power is heat</h3>
   <p>Unless it's making light, motion or sound, every watt ends up as heat. <span class="formula" style="margin:0 4px">P = V × I = I² × R</span> Double the current through a wire, resistor or MOSFET and it makes <b>4×</b> the heat. That's why "it worked at half brightness" projects melt at full white.</p>
 
+  <h3 id="ohms-law">Ohm's law, worked through</h3>
+  <p>Ohm's law ties the three quantities together. Know any two and you can work out the third. The only real skill is spotting <em>which</em> two you already have.</p>
+  <div class="vir">
+    <svg viewBox="0 0 150 130" role="img" aria-label="Ohm's law triangle: V on top, I and R below">
+      <path d="M75,8 L142,122 L8,122 Z" fill="#fff" stroke="#1d2a2f" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M41,70 H109 M75,70 V122" stroke="#1d2a2f" stroke-width="2"/>
+      <text x="75" y="58" text-anchor="middle" class="lbl-b" style="font-size:26px">V</text>
+      <text x="55" y="106" text-anchor="middle" class="lbl-b" style="font-size:24px">I</text>
+      <text x="95" y="106" text-anchor="middle" class="lbl-b" style="font-size:24px">R</text>
+    </svg>
+    <div>
+      <p class="small muted" style="margin:0 0 6px">Cover the one you want. The other two show how to get it.</p>
+      <ul>
+        <li>V = I × R <span>voltage: multiply</span></li>
+        <li>I = V ÷ R <span>current: V over R</span></li>
+        <li>R = V ÷ I <span>resistance: V over I</span></li>
+      </ul>
+    </div>
+  </div>
+  <p>Here are the four situations you'll actually meet. In the diagrams, <span class="unk">blue</span> marks the number we're working out, and the orange arrow is current.</p>
+
+  <div class="examples">
+    <div class="example">
+      <svg class="viz schematic" viewBox="0 0 240 150" role="img" aria-label="A 5 volt battery across a 1 kilohm resistor; the current is unknown">
+        <path class="wire" d="M56,62 V24 H190 V126 H56 V80"/>
+        <rect x="176" y="48" width="28" height="56" fill="#fbfdfc"/>
+        <path class="part" d="M190,48 v4 l7,4 l-14,8 l14,8 l-14,8 l14,8 l-14,8 l7,4 v4"/>
+        <path d="M38,62 H74" stroke="#1d2a2f" stroke-width="3"/><path d="M46,80 H66" stroke="#1d2a2f" stroke-width="6"/>
+        <text x="30" y="76" text-anchor="end" class="lbl-b">5 V</text>
+        <text x="210" y="80" class="lbl-b">1 kΩ</text>
+        <path d="M98,24 H148" stroke="#cf5a0c" stroke-width="2.5"/><path d="M141,19 L148,24 L141,29" fill="none" stroke="#cf5a0c" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="123" y="16" text-anchor="middle" class="lbl-b" fill="#1f5fae">I = ?</text>
+      </svg>
+      <div>
+        <div class="ex-kicker">Example 1: find the current</div>
+        <h4>5 V across a 1 kΩ resistor. How much current flows?</h4>
+        <div class="work"><span>I = V ÷ R</span><span>= 5 V ÷ 1000 Ω</span><span class="ans">= 0.005 A = 5 mA</span></div>
+        <p><b>Shortcut:</b> volts ÷ kΩ = mA. 5 ÷ 1 = 5 mA, no decimals needed.</p>
+        <p><b>Why it matters:</b> the resistor set the current, not the supply. A 5 V supply rated for 10 A would still deliver exactly 5 mA here (Rule 3).</p>
+      </div>
+    </div>
+
+    <div class="example">
+      <svg class="viz schematic" viewBox="0 0 240 150" role="img" aria-label="A 5 volt battery, a red LED taking 2 volts and a resistor with 3 volts across it; 10 milliamps flows; the resistor value is unknown">
+        <path class="wire" d="M56,62 V24 H190 V126 H56 V80"/>
+        <rect x="98" y="12" width="36" height="24" fill="#fbfdfc"/>
+        <path class="part" d="M104,14 V34 L126,24 Z M128,14 V34" fill="#fbd5d5"/>
+        <text x="116" y="52" text-anchor="middle" class="lbl-s">LED: 2 V</text>
+        <rect x="176" y="48" width="28" height="56" fill="#fbfdfc"/>
+        <path class="part" d="M190,48 v4 l7,4 l-14,8 l14,8 l-14,8 l14,8 l-14,8 l7,4 v4"/>
+        <path d="M170,48 h-6 v56 h6" fill="none" stroke="#55636a" stroke-width="1.5"/>
+        <text x="158" y="74" text-anchor="end" class="lbl-s">3 V</text><text x="158" y="88" text-anchor="end" class="lbl-s">left</text>
+        <text x="206" y="82" class="lbl-b" fill="#1f5fae">R = ?</text>
+        <path d="M38,62 H74" stroke="#1d2a2f" stroke-width="3"/><path d="M46,80 H66" stroke="#1d2a2f" stroke-width="6"/>
+        <text x="30" y="76" text-anchor="end" class="lbl-b">5 V</text>
+        <path d="M150,126 H100" stroke="#cf5a0c" stroke-width="2.5"/><path d="M107,121 L100,126 L107,131" fill="none" stroke="#cf5a0c" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="125" y="145" text-anchor="middle" class="lbl-s" fill="#9c4206">10 mA</text>
+      </svg>
+      <div>
+        <div class="ex-kicker">Example 2: find the resistance</div>
+        <h4>A red LED on 5 V needs 10 mA. Which resistor?</h4>
+        <p>The LED takes about 2 V, so 3 V is left across the resistor. Same current through both, because they're in series.</p>
+        <div class="work"><span>R = V ÷ I</span><span>= 3 V ÷ 0.010 A</span><span class="ans">= 300 Ω, so buy 330 Ω</span></div>
+        <p><b>Why it matters:</b> this is the LED-resistor calculation from <a href="#leds">Chapter 1</a>. The voltages add up around the loop: 2 V + 3 V = 5 V.</p>
+      </div>
+    </div>
+
+    <div class="example">
+      <svg class="viz schematic" viewBox="0 0 240 150" role="img" aria-label="A 5 volt supply feeding an LED strip through two wires of 0.05 ohms each, carrying 4 amps; the voltage lost is unknown">
+        <rect x="8" y="40" width="52" height="70" rx="6" fill="#fff" stroke="#8b979c"/>
+        <text x="34" y="72" text-anchor="middle" class="lbl-b">PSU</text><text x="34" y="90" text-anchor="middle" class="lbl-s">5 V</text>
+        <rect x="180" y="40" width="52" height="70" rx="6" fill="#fffbe6" stroke="#b98000"/>
+        <text x="206" y="80" text-anchor="middle" class="lbl-b">strip</text>
+        <path d="M60,52 H96 M140,52 H180" stroke="#c42b2b" stroke-width="2.5"/>
+        <path d="M96,52 h4 l4,-6 l8,12 l8,-12 l8,12 l8,-12 l4,6 h0" fill="none" stroke="#c42b2b" stroke-width="2"/>
+        <path d="M60,98 H96 M140,98 H180" stroke="#1d2a2f" stroke-width="2.5"/>
+        <path d="M96,98 h4 l4,-6 l8,12 l8,-12 l8,12 l8,-12 l4,6 h0" fill="none" stroke="#1d2a2f" stroke-width="2"/>
+        <text x="120" y="36" text-anchor="middle" class="lbl-s">wire: 0.05 Ω</text>
+        <text x="120" y="122" text-anchor="middle" class="lbl-s">wire: 0.05 Ω</text>
+        <path d="M150,52 H176" stroke="#cf5a0c" stroke-width="2.5"/><path d="M169,47 L176,52 L169,57" fill="none" stroke="#cf5a0c" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="163" y="72" text-anchor="middle" class="lbl-s" fill="#9c4206">4 A</text>
+        <text x="120" y="144" text-anchor="middle" class="lbl-b" fill="#1f5fae">volts lost = ?</text>
+      </svg>
+      <div>
+        <div class="ex-kicker">Example 3: find the voltage</div>
+        <h4>A strip draws 4 A through 1 m of thin wire. How many volts get lost?</h4>
+        <p>About 1 m of thin (22 AWG) wire is roughly 0.05 Ω. The current goes out on the + wire <em>and</em> back on GND, so count both.</p>
+        <div class="work"><span>V = I × R</span><span>= 4 A × (0.05 Ω + 0.05 Ω)</span><span class="ans">= 0.4 V lost, so the strip sees 4.6 V</span></div>
+        <p><b>Why it matters:</b> wires are resistors too. This is why the far end of a long strip dims and turns yellow, and why ground wires need to be as thick as + wires (Rule 2).</p>
+      </div>
+    </div>
+
+    <div class="example">
+      <div>
+        <div class="heatbars" role="img" aria-label="Heat in the wire: 1.6 watts at 4 amps, 6.4 watts at 8 amps">
+          <div><span>4 A</span><i style="width:25%"></i><span>1.6 W</span></div>
+          <div><span>8 A</span><i style="width:100%"></i><span>6.4 W</span></div>
+        </div>
+        <p class="small muted">Twice the current, four times the heat.</p>
+      </div>
+      <div>
+        <div class="ex-kicker">Example 4: find the heat</div>
+        <h4>Same wire. How much heat does it make? Now double the current.</h4>
+        <div class="work"><span>P = I² × R</span><span>at 4 A: 4 × 4 × 0.1 Ω = 1.6 W</span><span class="ans">at 8 A: 8 × 8 × 0.1 Ω = 6.4 W</span></div>
+        <p><b>Why it matters:</b> the current is squared, so doubling it quadruples the heat (Rule 4). Wires and parts that were fine at half brightness can cook at full white.</p>
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary>Your turn: 12 V across a 470 Ω resistor. How much current, and how much heat?</summary>
+    <p><b>Current:</b> I = 12 V ÷ 470 Ω ≈ 0.026 A, or about <b>26 mA</b>. (Shortcut: 12 ÷ 0.47 kΩ ≈ 26 mA.)</p>
+    <p><b>Heat:</b> P = 12 V × 0.026 A ≈ <b>0.31 W</b>. That's more than a standard ¼ W resistor can handle, so it would overheat. Use a ½ W resistor, or a bigger value to cut the current.</p>
+  </details>
+
   <h3>How to read the diagrams</h3>
   <p>Every diagram on this page uses the same colours:</p>
   <div class="legend"><span><i style="border-color:#c42b2b"></i>+ supply rail</span><span><i style="border-color:#1d2a2f"></i>ground (GND)</span><span><i style="border-color:#1f5fae"></i>signal or measurement</span><span><i class="dot" style="background:#cf5a0c"></i>current flowing</span></div>
@@ -544,80 +679,6 @@
     <span class="label">About the water analogy</span>
     <p>Water in a <em>closed loop</em> of pipe works for DC: voltage = pressure difference, current = flow, resistance = a narrow section of pipe. It gets shaky for capacitors and fails for transistors. From Chapter 1 on, this guide leans on graphs instead, like an LED's current-vs-voltage curve, because they stay accurate where the analogy breaks.</p>
   </div>
-
-  <div class="widget" id="w-ohm">
-    <div class="widget-head"><h4>Ohm's law playground</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
-    <p class="widget-hint">Drag the sliders. The dots show current (faster = more). The resistor glows as its power rises. A typical through-hole resistor is rated ¼ W.</p>
-    <div class="try"><span>Try:</span><button type="button" data-try='{"#ohm-v": 5, "#ohm-r": "R1000"}'>5 V across 1 kΩ</button><button type="button" data-try='{"#ohm-v": 12, "#ohm-r": "R220"}'>12 V across 220 Ω</button><button type="button" data-try='{"#ohm-v": 24, "#ohm-r": "R47"}'>24 V across 47 Ω</button></div>
-    <div class="widget-body two">
-      <div class="controls">
-        <label class="ctl"><span class="row"><span>Voltage</span><output id="ohm-v-o"></output></span>
-          <input type="range" id="ohm-v" min="0" max="24" step="0.1" value="5"></label>
-        <label class="ctl"><span class="row"><span>Resistance (standard values)</span><output id="ohm-r-o"></output></span>
-          <input type="range" id="ohm-r" min="0" max="48" step="1" data-e12="10,100000"></label>
-        <p class="small muted" style="margin:0">Mental shortcut you'll use forever: <b>volts ÷ kΩ = mA</b>. 5 V across 1 kΩ = 5 mA.</p>
-      </div>
-      <svg class="viz" id="ohm-svg" viewBox="0 0 340 210" role="img" aria-label="A battery driving current through a resistor">
-        <path id="ohm-path" class="wire" d="M70,95 V40 H270 V170 H70 V112"/>
-        <rect x="45" y="96" width="50" height="15" fill="#fff"/>
-        <line x1="48" y1="95" x2="92" y2="95" stroke="#1d2a2f" stroke-width="3"/>
-        <line x1="59" y1="112" x2="81" y2="112" stroke="#1d2a2f" stroke-width="6"/>
-        <text x="98" y="92" class="lbl-s">+</text><text x="98" y="122" class="lbl-s">−</text>
-        <text x="40" y="108" text-anchor="end" class="lbl-b" id="ohm-vlbl">5 V</text>
-        <rect x="256" y="68" width="28" height="74" fill="#fff"/>
-        <circle id="ohm-glow" cx="270" cy="105" r="30" fill="#cf5a0c" opacity="0"/>
-        <path id="ohm-res" class="part" d="M270,70 v6 l9,4 l-18,8 l18,8 l-18,8 l18,8 l-18,8 l18,8 l-9,4 v8" stroke-width="2.5"/>
-        <text x="292" y="109" class="lbl-b" id="ohm-rlbl">220 Ω</text>
-        <text x="170" y="30" text-anchor="middle" class="lbl" id="ohm-ilbl">I = …</text>
-        <g id="ohm-dots"></g>
-      </svg>
-    </div>
-    <div class="readouts">
-      <div class="readout"><div class="k">Current · I = V ÷ R</div><div class="v" id="ohm-i">–</div></div>
-      <div class="readout"><div class="k">Power · P = V × I</div><div class="v" id="ohm-p">–</div></div>
-      <div class="readout"><div class="k">Share of a ¼ W rating</div><div class="v" id="ohm-pct">–</div></div>
-    </div>
-    <div class="verdict" id="ohm-verdict"></div>
-  </div>
-  <script>
-  (() => {
-    const vIn = $('#ohm-v'), rIn = $('#ohm-r'), RV = e12Range(10, 1e5);
-    rIn.max = RV.length - 1; rIn.value = RV.indexOf(220);
-    const path = $('#ohm-path'), dotsG = $('#ohm-dots'), L = path.getTotalLength(), N = 14;
-    const dots = Array.from({ length: N }, () => svgEl('circle', { r: 3.5, fill: '#cf5a0c' }, dotsG));
-    let speed = 0, offset = 0, lastT = performance.now();
-    function update() {
-      const V = +vIn.value, R = RV[+rIn.value], I = V / R, P = V * I, share = P / 0.25;
-      $('#ohm-v-o').textContent = V.toFixed(1) + ' V';
-      $('#ohm-r-o').textContent = si(R, 'Ω');
-      $('#ohm-vlbl').textContent = V.toFixed(1) + ' V';
-      $('#ohm-rlbl').textContent = si(R, 'Ω');
-      $('#ohm-ilbl').textContent = 'I = ' + si(I, 'A');
-      $('#ohm-i').textContent = si(I, 'A');
-      $('#ohm-p').textContent = si(P, 'W');
-      $('#ohm-pct').textContent = (share * 100).toFixed(share < 0.1 ? 1 : 0) + ' %';
-      speed = V === 0 ? 0 : 28 * Math.log10(1 + I * 1000);
-      const heat = clamp(share, 0, 1.5);
-      $('#ohm-glow').setAttribute('opacity', (heat * 0.45).toFixed(2));
-      $('#ohm-glow').setAttribute('fill', share > 1 ? '#c42b2b' : '#cf5a0c');
-      $('#ohm-res').setAttribute('stroke', share > 1 ? '#8a1c22' : share > 0.5 ? '#c64600' : '#1d2a2f');
-      const el = $('#ohm-verdict');
-      if (V === 0) verdict(el, 'ok', 'No voltage, no current. (Rule 3: the resistor only "asks" for current when there\'s a voltage across it.)');
-      else if (share > 1) verdict(el, 'bad', `<b>${si(P, 'W')} is over a ¼ W resistor's rating.</b> It will scorch. Use a higher power rating, a bigger R, or less voltage.`);
-      else if (share > 0.5) verdict(el, 'warn', `<b>Within rating, but hot to touch.</b> Rule of thumb: run resistors at ≤ half their rating. Pick a ½ W part here.`);
-      else verdict(el, 'ok', `<b>Comfortable for a ¼ W resistor.</b> ${I > 1 ? 'That much current is a lot for breadboard jumpers though (~1 A max).' : ''}`);
-    }
-    function place() { dots.forEach((d, i) => { const p = path.getPointAtLength((offset + i * L / N) % L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); d.style.display = speed ? '' : 'none'; }); }
-    function frame(t) {
-      const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
-      offset = (offset + speed * dt) % L;
-      place();
-    }
-    vIn.addEventListener('input', () => { update(); place(); }); rIn.addEventListener('input', () => { update(); place(); });
-    update(); place();
-    if (!REDUCED) visibleLoop($('#w-ohm'), frame);
-  })();
-  </script>
 
   <h3>Series and parallel in two lines</h3>
   <div class="grid2">
