@@ -5,194 +5,311 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Electronics, from 1 · an interactive field guide</title>
 <style>
+  /* ---------- tokens: bench-inspired, one colour = one meaning ---------- */
   :root {
     color-scheme: light;
-    --bg: #fafafa; --surface: #fff; --surface-2: #f6f5f4; --text: #2e3436; --muted: #5e5c64; --faint: #9a9996;
-    --border: #d4d4d4; --border-soft: #e8e8e7;
-    --accent: #3584e4; --accent-dark: #1c5fb0; --accent-soft: #e8f1fc;
-    --success: #2ec27e; --success-dark: #1f7a4f; --success-soft: #e7f7ef;
-    --warning: #e5a50a; --warning-dark: #8a6100; --warning-soft: #fdf5e1;
-    --danger: #e01b24; --danger-dark: #a51d2d; --danger-soft: #fde9ea;
-    --orange: #e66100;
-    --radius: 10px; --shadow: 0 1px 2px rgba(0,0,0,.06);
+    --paper: #f3f6f5; --surface: #fff; --surface-2: #f6f8f7; --ink: #1d2a2f; --muted: #55636a; --faint: #8b979c;
+    --line: #cdd8d4; --line-soft: #e3eae7;
+    --signal: #1f5fae; --signal-dark: #174a88; --signal-soft: #e8f0f9;   /* signals, links, actions */
+    --current: #cf5a0c; --current-text: #9c4206;                           /* current flowing */
+    --rail: #c42b2b;                                                       /* + supply rail */
+    --ok: #1b7a4b; --ok-ink: #145b38; --ok-bg: #e5f4eb;                    /* status only */
+    --warn: #b98000; --warn-ink: #6e4d00; --warn-bg: #fcf2d6;
+    --bad: #b3262d; --bad-ink: #8a1c22; --bad-bg: #fbe8e9;
+    --copper: #b8732e;
+    --radius: 12px;
+    --din: "DIN Alternate", "DIN 2014", "D-DIN", Bahnschrift, "DIN Next", system-ui, sans-serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --measure: 68ch;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: Cantarell, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6; font-size: 16px; -webkit-font-smoothing: antialiased; }
-  a { color: var(--accent-dark); }
+  html { scroll-padding-top: 76px; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.65; font-size: 17px; -webkit-font-smoothing: antialiased; }
+  a { color: var(--signal); text-underline-offset: 2px; }
+  a:hover { color: var(--signal-dark); }
+  ::selection { background: #cfe0f5; }
 
-  /* header */
-  .headerbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
-  .headerbar .title { font-weight: 700; }
+  /* ---------- header ---------- */
+  .headerbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 10px 22px; background: rgba(255,255,255,.95); backdrop-filter: saturate(1.2) blur(8px); border-bottom: 1px solid var(--line); }
+  .headerbar .title { font-family: var(--din); font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
   .headerbar .subtitle { color: var(--muted); font-size: 13px; }
   .headerbar .spacer { flex: 1; }
-  .progress-pill { font-size: 13px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 3px 11px; background: var(--surface); white-space: nowrap; }
-  .progress-pill b { color: var(--success-dark); }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .progress .cells { display: flex; gap: 3px; }
+  .progress .cells i { width: 14px; height: 8px; border-radius: 2px; background: var(--line-soft); border: 1px solid var(--line); }
+  .progress .cells i.on { background: var(--ok); border-color: var(--ok); }
+  .progress b { font-family: var(--din); color: var(--ink); font-size: 15px; }
   .menu-btn { display: none; }
+  .resume { display: none; max-width: 1240px; margin: 12px auto 0; padding: 0 24px; }
+  .resume.show { display: block; }
+  .resume div { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 8px 16px; font-size: 15px; }
+  .resume div span { flex: 1; }
 
-  /* layout */
-  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; max-width: 1200px; margin: 0 auto; padding: 28px 24px 100px; }
-  .toc { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
-  .toc a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; color: var(--text); text-decoration: none; font-size: 14px; }
-  .toc a:hover { background: var(--surface-2); }
-  .toc a.active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
-  .toc .num { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); flex: none; font-weight: 600; }
-  .toc a.done .num { background: var(--success); border-color: var(--success); color: #fff; }
-  .toc a.sub { padding: 3px 10px 3px 42px; font-size: 13px; color: var(--muted); }
-  .toc a.sub.active { background: none; color: var(--accent-dark); }
-  .toc hr { border: 0; border-top: 1px solid var(--border-soft); margin: 6px 4px; }
+  /* ---------- layout ---------- */
+  .layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 48px; max-width: 1240px; margin: 0 auto; padding: 28px 24px 120px; }
+  .toc { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; padding: 4px 0; }
+  .toc a { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14.5px; }
+  .toc a:hover { background: var(--surface); }
+  .toc a.active { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+  .toc .num { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-family: var(--din); font-size: 13px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); flex: none; }
+  .toc a.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .toc a.sub { padding: 3px 10px 3px 44px; font-size: 13.5px; color: var(--muted); }
+  .toc a.sub.active { box-shadow: none; background: none; color: var(--signal); font-weight: 600; }
+  .toc hr { border: 0; border-top: 1px solid var(--line); margin: 8px 10px; }
 
-  main { min-width: 0; max-width: 880px; }
-  section.chapter { margin-bottom: 80px; }
-  .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--accent); font-weight: 700; }
-  h1 { font-size: 36px; line-height: 1.15; margin: 4px 0 12px; }
-  h2 { font-size: 29px; line-height: 1.25; margin: 4px 0 16px; }
-  h3 { font-size: 21px; margin: 44px 0 10px; }
-  h4 { font-size: 16px; margin: 0; }
-  p { margin: 0 0 14px; }
-  .lede { font-size: 18px; color: var(--muted); }
+  main { min-width: 0; max-width: 920px; }
+  main > section > p, main > section > ul, main > section > ol, main > section > h3, main > section > h4,
+  main > section > .callout, main > section > details, main > section > .formula-row { max-width: var(--measure); }
+  section.chapter { margin-bottom: 104px; }
+  .chapter-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 16px; border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 24px; }
+  .chapter-head .kicker { font-family: var(--din); font-size: 15px; color: var(--muted); grid-column: 1; }
+  .chapter-head .time { font-family: var(--din); font-size: 15px; color: var(--muted); grid-row: 1 / span 2; grid-column: 2; align-self: end; }
+  .chapter-head h2 { grid-column: 1; margin: 0; }
+  h1, h2, h3, h4 { font-family: var(--din); font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
+  h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; margin: 0 0 16px; letter-spacing: -.025em; }
+  h2 { font-size: 34px; line-height: 1.12; }
+  h3 { font-size: 23px; line-height: 1.25; margin: 56px 0 12px; }
+  h4 { font-size: 17px; margin: 0; }
+  p { margin: 0 0 16px; }
+  .lede { font-size: 20px; line-height: 1.55; color: var(--muted); max-width: 60ch; }
   .muted { color: var(--muted); }
-  .small { font-size: 13.5px; }
-  code, .mono { font-family: var(--mono); font-size: .88em; background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 5px; padding: 1px 5px; }
-  .formula { display: inline-block; font-family: var(--mono); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; margin: 2px 0 16px; font-size: 15px; }
-  ul, ol { padding-left: 22px; margin: 0 0 14px; }
-  li { margin: 5px 0; }
+  .small { font-size: 14.5px; }
+  code, .mono { font-family: var(--mono); font-size: .86em; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 5px; padding: 1px 5px; }
+  .formula { display: inline-block; font-family: var(--din); font-size: 19px; letter-spacing: .01em; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; margin: 4px 0 18px; }
+  ul, ol { padding-left: 22px; margin: 0 0 16px; }
+  li { margin: 6px 0; }
+  li::marker { color: var(--muted); }
 
-  .tldr { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 14px 18px; margin: 0 0 26px; }
-  .tldr .label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 4px; }
-  .tldr p:last-child, .tldr ul:last-child { margin-bottom: 0; }
+  /* ---------- weight 1: "In short" (the key rule) ---------- */
+  .tldr { background: var(--ink); color: #e9f0ee; border-radius: var(--radius); padding: 20px 24px; margin: 0 0 32px; max-width: none !important; }
+  .tldr .label { display: block; font-family: var(--din); font-size: 15px; color: #9ec5f0; margin-bottom: 6px; }
+  .tldr b { color: #fff; }
+  .tldr a { color: #9ec5f0; }
+  .tldr p:last-child, .tldr ul:last-child, .tldr ol:last-child { margin-bottom: 0; }
+  .tldr li::marker { color: #9ec5f0; }
 
-  .callout { border: 1px solid; border-radius: var(--radius); padding: 12px 16px; margin: 18px 0; font-size: 15px; }
-  .callout .label { font-weight: 700; display: block; margin-bottom: 3px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  /* ---------- weight 3: asides ---------- */
+  .callout { border-radius: 10px; padding: 14px 18px; margin: 20px 0; font-size: 15.5px; }
+  .callout .label { font-family: var(--din); font-weight: 700; display: block; margin-bottom: 2px; font-size: 15px; }
   .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
-  .callout.tip { background: var(--accent-soft); border-color: #bcd6f5; } .callout.tip .label { color: var(--accent-dark); }
-  .callout.warn { background: var(--warning-soft); border-color: #efd48a; } .callout.warn .label { color: var(--warning-dark); }
-  .callout.danger { background: var(--danger-soft); border-color: #f2b5b9; } .callout.danger .label { color: var(--danger-dark); }
-  .callout.bench { background: var(--success-soft); border-color: #a9e2c6; } .callout.bench .label { color: var(--success-dark); }
+  .callout.tip { padding: 2px 0 2px 16px; border-left: 1px solid var(--signal); border-radius: 0; color: var(--ink); }
+  .callout.tip .label { color: var(--signal); }
+  .callout.warn { background: var(--warn-bg); }
+  .callout.warn .label { color: var(--warn-ink); }
+  .callout.danger { background: var(--bad-bg); }
+  .callout.danger .label { color: var(--bad-ink); }
+  .callout.bench { background: var(--surface); border: 1px dashed #9fb3ab; display: grid; grid-template-columns: 40px 1fr; gap: 0 14px; }
+  .callout.bench .bench-icon { grid-row: 1 / span 9; width: 40px; height: 40px; }
+  .callout.bench .label { color: var(--ok-ink); }
+  .callout.bench > :not(.bench-icon) { grid-column: 2; }
 
-  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; font-size: 14.5px; margin: 12px 0 22px; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
-  th { background: var(--surface-2); font-weight: 600; font-size: 13px; color: var(--muted); }
-  tr:last-child td { border-bottom: 0; }
   .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 15px; margin: 12px 0 24px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  th { font-family: var(--din); font-weight: 700; font-size: 14px; color: var(--ink); border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
 
-  details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 16px; margin: 14px 0; }
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 18px; margin: 16px 0; }
   details summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
-  details[open] summary { border-bottom: 1px solid var(--border-soft); margin-bottom: 12px; }
-  details > :last-child { margin-bottom: 14px; }
+  details summary::marker { color: var(--signal); }
+  details[open] summary { border-bottom: 1px solid var(--line-soft); margin-bottom: 12px; }
+  details > :last-child { margin-bottom: 16px; }
 
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 20px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 20px; }
-  .mini-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; font-size: 15px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 24px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0 24px; }
+  .mini-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; font-size: 15.5px; }
   .mini-card h4 { margin-bottom: 6px; }
   .mini-card p:last-child { margin-bottom: 0; }
-  a.mini-card { text-decoration: none; color: var(--text); display: block; }
-  a.mini-card:hover { border-color: var(--accent); }
-  a.mini-card .eyebrow { display: block; margin-bottom: 2px; }
 
-  /* widgets */
-  .widget { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); margin: 22px 0 30px; overflow: hidden; }
-  .widget-head { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border-soft); background: var(--surface-2); }
-  .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-dark); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; }
-  .widget-hint { color: var(--muted); font-size: 14px; padding: 12px 16px 0; margin: 0; }
-  .widget-body { padding: 16px; display: grid; gap: 18px; }
-  .widget-body.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; }
-  .controls { display: grid; gap: 15px; align-content: start; }
-  .ctl { display: grid; gap: 5px; font-size: 14px; }
+  /* ---------- weight 2: widgets as instruments ---------- */
+  .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin: 28px 0 36px; overflow: hidden; box-shadow: 0 1px 0 rgba(29,42,47,.04), 0 8px 24px -16px rgba(29,42,47,.18); }
+  .widget-head { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line-soft); }
+  .widget-head h4 { font-size: 18px; flex: 1; }
+  .reset-btn { font-size: 13px !important; padding: 4px 10px !important; color: var(--muted) !important; min-height: 0 !important; }
+  .widget-hint { color: var(--muted); font-size: 15px; padding: 12px 18px 0; margin: 0; max-width: 80ch; }
+  .try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px 0; }
+  .try > span { font-family: var(--din); font-size: 14px; color: var(--ink); margin-right: 2px; }
+  .try button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 5px 13px; font-size: 14px; cursor: pointer; }
+  .try button:hover { border-color: var(--signal); color: var(--signal); }
+  .try button.done { background: var(--signal-soft); border-color: #b7cdea; color: var(--signal-dark); }
+  .try button.done::before { content: "✓ "; }
+  .widget-body { padding: 18px; display: grid; gap: 20px; }
+  .widget-body.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; }
+  .controls { display: grid; gap: 16px; align-content: start; }
+  .ctl { display: grid; gap: 6px; font-size: 14.5px; }
   .ctl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .ctl .row > span:first-child { color: var(--muted); }
-  .ctl output, .val { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13.5px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); width: fit-content; max-width: 100%; }
-  .seg button { border: 0; border-right: 1px solid var(--border); border-radius: 0; padding: 5px 11px; font-size: 13px; background: var(--surface); cursor: pointer; color: var(--text); }
-  .seg button:last-child { border-right: 0; }
-  .seg button:hover { background: var(--surface-2); }
-  .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-  .check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
-  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--border-soft); border-top: 1px solid var(--border-soft); }
-  .readout { background: var(--surface); padding: 10px 14px; }
-  .readout .k { font-size: 12px; color: var(--muted); }
-  .readout .v { font-family: var(--mono); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .verdict { margin: 0 16px 16px; padding: 10px 14px; border-radius: 8px; font-size: 14.5px; border: 1px solid; }
-  .readouts + .verdict { margin-top: 14px; }
-  .verdict.ok { background: var(--success-soft); border-color: #a9e2c6; color: #1b5e3d; }
-  .verdict.warn { background: var(--warning-soft); border-color: #efd48a; color: #6b4b00; }
-  .verdict.bad { background: var(--danger-soft); border-color: #f2b5b9; color: #8c1823; }
-  .viz { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--border-soft); border-radius: 8px; }
-  svg text { font-family: Cantarell, system-ui, -apple-system, "Segoe UI", sans-serif; }
-  svg .grid { stroke: #efefef; stroke-width: 1; }
-  svg .frame { fill: none; stroke: #d4d4d4; }
-  svg .tick { font-size: 10px; fill: #77767b; }
-  svg .axis-label { font-size: 11px; fill: #5e5c64; }
-  svg .lbl { font-size: 13px; fill: #2e3436; }
-  svg .lbl-s { font-size: 11px; fill: #5e5c64; }
-  svg .lbl-b { font-size: 15px; fill: #2e3436; font-weight: 700; }
-  svg .wire { stroke: #5e5c64; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  svg .part { stroke: #2e3436; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .caption { font-size: 13px; color: var(--muted); margin: -4px 0 0; }
-  button.btn { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 6px 13px; cursor: pointer; font-size: 14px; color: var(--text); }
-  button.btn:hover { background: var(--surface-2); }
-  button.btn.suggested { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.btn.suggested:hover { background: var(--accent-dark); }
-  button.btn[aria-pressed=true] { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+  .ctl output, .val { font-family: var(--din); font-variant-numeric: tabular-nums; font-size: 16px; color: var(--ink); }
+  input[type=range] { width: 100%; accent-color: var(--signal); margin: 4px 0; height: 24px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; background: var(--surface); cursor: pointer; color: var(--ink); min-height: 34px; }
+  .seg button:hover { border-color: #9fb3ab; }
+  .seg button[aria-pressed=true] { background: var(--signal); border-color: var(--signal); color: #fff; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; min-height: 32px; }
+  .check input { accent-color: var(--signal); width: 18px; height: 18px; margin: 0; }
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line-soft); }
+  .readout { padding: 12px 18px; border-right: 1px solid var(--line-soft); }
+  .readout:last-child { border-right: 0; }
+  .readout .k { font-size: 13px; color: var(--muted); }
+  .readout .v { font-family: var(--din); font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .verdict { margin: 0 18px 18px; padding: 12px 16px 12px 44px; border-radius: 10px; font-size: 15.5px; position: relative; }
+  .readouts + .verdict { margin-top: 0; }
+  .verdict::before { position: absolute; left: 14px; top: 13px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; }
+  .verdict.ok { background: var(--ok-bg); color: var(--ok-ink); } .verdict.ok::before { content: "✓"; background: var(--ok); }
+  .verdict.warn { background: var(--warn-bg); color: var(--warn-ink); } .verdict.warn::before { content: "!"; background: var(--warn); }
+  .verdict.bad { background: var(--bad-bg); color: var(--bad-ink); } .verdict.bad::before { content: "✕"; background: var(--bad); }
+  .viz { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line-soft); border-radius: 10px; }
+  .viz.schematic { background-color: #fbfdfc; background-image: linear-gradient(#edf2f0 1px, transparent 1px), linear-gradient(90deg, #edf2f0 1px, transparent 1px); background-size: 20px 20px; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }
+  svg text { font-family: var(--sans); }
+  svg .grid { stroke: #edf1ef; stroke-width: 1; }
+  svg .frame { fill: none; stroke: var(--line); }
+  svg .tick { font-size: 11px; fill: #66737a; }
+  svg .axis-label { font-size: 12px; fill: var(--muted); }
+  svg .lbl { font-size: 13px; fill: var(--ink); }
+  svg .lbl-s { font-size: 12px; fill: var(--muted); }
+  svg .lbl-b { font-size: 15px; fill: var(--ink); font-weight: 700; font-family: var(--din); }
+  svg .wire { stroke: #4b5a60; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  svg .part { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .caption { font-size: 14px; color: var(--muted); margin: -8px 0 16px; max-width: var(--measure); }
+  button.btn { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 7px 14px; cursor: pointer; font-size: 15px; color: var(--ink); min-height: 38px; }
+  button.btn:hover { border-color: #9fb3ab; }
+  button.btn.suggested { background: var(--signal); border-color: var(--signal); color: #fff; }
+  button.btn.suggested:hover { background: var(--signal-dark); }
+  button.btn[aria-pressed=true] { background: var(--signal-dark); border-color: var(--signal-dark); color: #fff; }
   button, input, select { font: inherit; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  canvas.viz { image-rendering: auto; }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+  svg :focus-visible { outline: none; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); margin: 8px 0 20px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { width: 22px; height: 0; border-top: 3px solid; display: inline-block; }
+  .legend i.dot { width: 9px; height: 9px; border: 0; border-radius: 50%; }
+  .checkpoint { display: flex; align-items: center; gap: 12px; margin: 40px 0; color: var(--muted); font-size: 14.5px; max-width: var(--measure); }
+  .checkpoint::before, .checkpoint::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
 
-  /* quiz */
-  .quiz { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin: 36px 0 0; overflow: hidden; box-shadow: var(--shadow); }
-  .quiz-head { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border-soft); background: var(--surface-2); }
-  .quiz-status { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .quiz-status.all { color: var(--success-dark); font-weight: 700; }
-  .q { padding: 14px 16px; border-bottom: 1px solid var(--border-soft); }
-  .q:last-child { border-bottom: 0; }
-  .q-text { font-weight: 600; margin-bottom: 10px; }
-  .q-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; margin-right: 6px; }
-  .opts { display: grid; gap: 6px; }
-  .opt { text-align: left; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 8px 12px; cursor: pointer; font-size: 14.5px; color: var(--text); }
-  .opt:hover:not(:disabled) { background: var(--surface-2); border-color: #bdbdbd; }
+  /* ---------- hero circuit ---------- */
+  .hero { margin-bottom: 72px; }
+  .hero-map { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px 8px 14px; margin: 28px 0 10px; }
+  .hero-map svg { width: 100%; height: auto; display: block; }
+  .hero-map .stage a { cursor: pointer; }
+  .hero-map .stage .sym { stroke: var(--ink); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+  .hero-map .stage.done .sym { stroke: var(--ok); }
+  .hero-map .stage .hit { fill: transparent; }
+  .hero-map .stage:hover .hit, .hero-map .stage:focus-visible .hit { fill: var(--signal-soft); }
+  .hero-map .stage .ch { font-family: var(--din); font-size: 14px; fill: var(--muted); }
+  .hero-map .stage .nm { font-family: var(--din); font-size: 17px; fill: var(--ink); }
+  .hero-map .stage.done .ch { fill: var(--ok); }
+  .hero-status { font-size: 15px; color: var(--muted); margin: 0 4px; }
+  .hero-list { display: none; }
+  .how { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 28px; }
+  .how div { font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+  .how b { display: block; color: var(--ink); font-family: var(--din); font-size: 16px; margin-bottom: 2px; }
+
+  /* ---------- quiz ---------- */
+  .quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin: 48px 0 0; overflow: hidden; }
+  .quiz-head { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line-soft); }
+  .quiz-head h4 { font-size: 18px; }
+  .quiz-dots { display: flex; gap: 6px; margin-left: auto; }
+  .quiz-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); }
+  .quiz-dots i.cur { border-color: var(--signal); }
+  .quiz-dots i.right { background: var(--ok); border-color: var(--ok); }
+  .quiz-dots i.miss { background: var(--warn); border-color: var(--warn); }
+  .quiz-status { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .quiz-status.all { color: var(--ok-ink); font-weight: 700; }
+  .q { padding: 18px; }
+  .q-count { font-family: var(--din); font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  .q-text { font-weight: 600; font-size: 17px; margin-bottom: 14px; max-width: 70ch; }
+  .opts { display: grid; gap: 8px; }
+  .opt { text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 11px 14px; cursor: pointer; font-size: 15.5px; color: var(--ink); min-height: 46px; }
+  .opt:hover:not(:disabled) { border-color: var(--signal); }
   .opt:disabled { cursor: default; }
-  .opt.right { background: var(--success-soft); border-color: var(--success); color: #1b5e3d; font-weight: 600; }
-  .opt.wrong { background: var(--danger-soft); border-color: #f2b5b9; color: #8c1823; text-decoration: line-through; }
-  .explain { margin: 10px 0 0; font-size: 14.5px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); }
+  .opt.right { background: var(--ok-bg); border-color: var(--ok); color: var(--ok-ink); font-weight: 600; }
+  .opt.wrong { background: var(--bad-bg); border-color: #efb9bc; color: var(--bad-ink); text-decoration: line-through; }
+  .explain { margin: 14px 0 0; font-size: 15.5px; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); }
+  .q-nav { display: flex; gap: 10px; margin-top: 14px; }
+  .quiz-summary { padding: 22px 18px; }
+  .quiz-summary .big { font-family: var(--din); font-size: 28px; }
 
-  /* perfboard trainer */
-  .pb-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  /* ---------- perfboard trainer ---------- */
+  .pb-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .pb-wrap figure { margin: 0; }
-  .pb-wrap figcaption { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .pb-wrap figcaption { font-family: var(--din); font-size: 15px; margin-bottom: 6px; }
+  .pb-wrap svg:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
   .pb-hole { cursor: pointer; }
-  .pb-status { font-size: 14px; min-height: 44px; padding: 10px 14px; background: var(--surface-2); border-radius: 8px; }
+  .pb-status { font-size: 15px; min-height: 48px; padding: 12px 16px; background: var(--surface-2); border-radius: 10px; }
 
-  /* datasheet */
-  .ds { font-size: 13.5px; }
-  .ds td, .ds th { padding: 7px 10px; }
+  /* ---------- datasheet ---------- */
+  .ds { font-size: 14.5px; margin: 0; }
+  .ds td, .ds th { padding: 9px 12px; }
   .ds tr.click { cursor: pointer; }
-  .ds tr.click:hover td { background: var(--accent-soft); }
-  .ds tr.sel td { background: #d7e7fb; }
-  .ds .sect td { background: var(--surface-2); font-weight: 700; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-  .ds-explain { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; font-size: 14.5px; min-height: 120px; }
-  .ds-explain h4 { margin-bottom: 4px; }
+  .ds tr.click:hover td, .ds tr.click:focus-visible td { background: var(--signal-soft); }
+  .ds tr.click td:first-child::before { content: "+"; display: inline-block; width: 14px; color: var(--signal); font-weight: 700; }
+  .ds tr.click[aria-expanded=true] td:first-child::before { content: "–"; }
+  .ds tr.click[aria-expanded=true] td { background: var(--signal-soft); }
+  .ds tr.ds-exp td { background: var(--surface-2); padding: 12px 16px 14px 38px; font-size: 15px; }
+  .ds tr.ds-exp p { margin: 0 0 6px; } .ds tr.ds-exp p:last-child { margin: 0; }
+  .ds .sect td { font-family: var(--din); font-size: 14px; color: var(--muted); background: var(--surface-2); }
+  .ds tr:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
 
-  .cheat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .cheat .mini-card b { color: var(--accent-dark); }
+  /* ---------- spotter ---------- */
+  .spot { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 18px; align-items: start; }
+  .spot-panel { position: sticky; top: 90px; display: grid; gap: 12px; }
+  .spot-panel .jobs { display: grid; gap: 6px; }
+  .spot-panel .jobs button { text-align: left; }
+  .spot-panel .verdict { margin: 0; }
+  .sp-item { cursor: pointer; outline: none; }
+  #sp-svg .lbl-s { font-size: 13.5px; }
+  #sp-svg .sp-item text { font-size: 15px; }
+  .spot-panel .jobs button { font-size: 14.5px; padding: 7px 12px; }
 
-  @media (max-width: 940px) {
-    .layout { grid-template-columns: 1fr; padding: 16px 14px 80px; }
-    .toc { display: none; position: fixed; top: 58px; left: 10px; right: 10px; z-index: 30; max-height: 72vh; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  /* ---------- cheat sheet ---------- */
+  .cheat-table td:first-child { font-family: var(--din); font-size: 16px; white-space: nowrap; }
+  .cheat-table td:last-child { white-space: nowrap; font-size: 14px; }
+
+  @media (pointer: coarse) {
+    .seg button, button.btn, .try button { min-height: 44px; }
+    .reset-btn { min-height: 44px !important; padding: 6px 14px !important; }
+    .check { min-height: 44px; }
+    .check input { width: 22px; height: 22px; }
+  }
+  @media (max-width: 960px) {
+    body { font-size: 16.5px; }
+    .layout { grid-template-columns: 1fr; padding: 16px 16px 96px; gap: 0; }
+    .toc { display: none; position: fixed; top: 60px; left: 10px; right: 10px; z-index: 30; max-height: 72vh; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 16px 40px -12px rgba(29,42,47,.35); }
     .toc.open { display: block; }
     .menu-btn { display: inline-block; }
-    .widget-body.two, .grid2, .pb-wrap, .cheat { grid-template-columns: 1fr; }
-    .grid3 { grid-template-columns: 1fr; }
-    .headerbar .subtitle, .pp-long { display: none; }
+    .widget-body.two, .grid2, .pb-wrap, .spot { grid-template-columns: 1fr; }
+    .spot-panel { position: static; }
+    .grid3, .how { grid-template-columns: 1fr 1fr; }
     .headerbar { padding: 8px 12px; gap: 10px; }
-    .headerbar .title { font-size: 15px; }
-    h1 { font-size: 30px; } h2 { font-size: 25px; }
+    .headerbar .subtitle, .progress .label-long { display: none; }
+    h2 { font-size: 28px; }
+    .resume { padding: 0 16px; }
+  }
+  @media (max-width: 640px) {
+    .hero-map { display: none; }
+    .hero-list { display: grid; gap: 8px; margin: 22px 0 8px; }
+    .hero-list a { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; text-decoration: none; color: var(--ink); }
+    .hero-list a .num { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-family: var(--din); border: 1px solid var(--line); color: var(--muted); flex: none; }
+    .hero-list a.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .how, .grid3 { grid-template-columns: 1fr; }
+    .scroll-x > svg { min-width: 600px; }
+    .menu-btn { white-space: nowrap; padding: 6px 10px; }
+    .headerbar .title { font-size: 16px; line-height: 1.2; }
+    .progress .cells { display: none; }
+    .resume div { flex-wrap: wrap; }
+    .resume div span { flex-basis: 100%; }
+    .hero-status { display: none; }
+    .scroll-x.plot > svg { min-width: 480px; }
+    .tldr { padding: 16px 18px; }
+    .chapter-head { grid-template-columns: 1fr; }
+    .chapter-head .time { grid-row: auto; grid-column: 1; }
   }
   @media print {
-    .headerbar, .toc, .quiz { display: none !important; }
+    .headerbar, .toc, .quiz, .try, .reset-btn, .resume { display: none !important; }
     .layout { display: block; }
     .widget, .callout, table { break-inside: avoid; }
     body { background: #fff; }
@@ -281,6 +398,16 @@
     const lead = (x2 - x1 - 48) / 2, s = 8;
     return `M${x1},${y} h${lead} l${s / 2},-7 l${s},14 l${s},-14 l${s},14 l${s},-14 l${s},14 l${s / 2},-7 h${lead}`;
   }
+  // Run an animation loop only while `el` is visible, and never under reduced motion unless `essential`.
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function visibleLoop(el, frame) {
+    let on = false, id = 0;
+    const tick = t => { frame(t); if (on) id = requestAnimationFrame(tick); };
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !on) { on = true; id = requestAnimationFrame(tick); }
+      else if (!e.isIntersecting) { on = false; cancelAnimationFrame(id); }
+    }).observe(el);
+  }
   const gnd = (x, y) => `<path class="part" d="M${x},${y} v6 M${x - 11},${y + 6} h22 M${x - 7},${y + 11} h14 M${x - 3},${y + 16} h6"/>`;
 </script>
 </head>
@@ -293,8 +420,9 @@
     <div class="subtitle">An interactive field guide for people who've already soldered something</div>
   </div>
   <div class="spacer"></div>
-  <span class="progress-pill" id="progress-pill"><b>0</b> / 5<span class="pp-long"> self-checks passed</span></span>
+  <div class="progress" id="progress" role="img" aria-label="0 of 5 self-checks passed"><span class="cells"><i></i><i></i><i></i><i></i><i></i></span><span><b id="progress-n">0</b> / 5<span class="label-long"> self-checks passed</span></span></div>
 </header>
+<div class="resume" id="resume"><div><span id="resume-text"></span><button class="btn suggested" id="resume-go" type="button">Continue</button><button class="btn" id="resume-x" type="button" aria-label="Dismiss">✕</button></div></div>
 
 <div class="layout">
 <nav class="toc" id="toc" aria-label="Chapters">
@@ -331,49 +459,59 @@
 <main id="main">
 
 <!-- ================================================================== START -->
-<section class="chapter" id="start">
-  <span class="eyebrow">Interactive field guide</span>
+<section class="hero" id="start">
   <h1>Electronics, from 1</h1>
-  <p class="lede">You've built a WLED controller, wired a buck converter, and designed a PCB. This guide fills in the <em>why</em>: why that resistor is there, why the cap goes there, why the MOSFET gets hot, and how to stop fighting perfboard.</p>
+  <p class="lede">You've built a WLED controller, wired a buck converter and designed a PCB. This guide fills in the <em>why</em>: why that resistor is there, why the cap goes there, why the MOSFET gets hot, and how to stop fighting perfboard.</p>
 
-  <div class="grid2">
-    <div class="mini-card">
-      <h4>How to use this</h4>
-      <ul class="small" style="margin:0">
-        <li>Each chapter opens with a <b>TL;DR</b>. Read only those and you still get the gist.</li>
-        <li><b>Widgets</b> are toy models with realistic numbers. They're tuned for intuition, not for sign-off.</li>
-        <li>Green <b>On the bench</b> boxes are 5-minute experiments for your multimeter, breadboard and bench supply.</li>
-        <li>Each chapter ends with a <b>self-check</b>. Passing it ticks the chapter in the sidebar.</li>
-      </ul>
-    </div>
-    <div class="mini-card">
-      <h4>What you'll be able to do after</h4>
-      <ul class="small" style="margin:0">
-        <li>Look at a schematic and name the job of every resistor and cap.</li>
-        <li>Pick a MOSFET, regulator and PSU for a project and know it won't cook.</li>
-        <li>Plan a perfboard on paper and solder it without mirror-image mistakes.</li>
-        <li>Pull the 5 numbers that matter out of a 40-page datasheet.</li>
-      </ul>
-    </div>
+  <div class="hero-map">
+    <svg viewBox="0 0 880 270" role="group" aria-label="The guide as a circuit. Each chapter is one component. Pass a chapter's self-check to light it up.">
+      <defs><filter id="hero-blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+      <path class="wire" d="M90,60 H230 M290,60 H600 M90,200 H600 M90,60 V112 M90,128 V200 M430,60 V118 M430,132 V200 M600,60 V80 M600,104 V126 M600,156 V200"/>
+      <g id="hero-dots"></g>
+      <a class="stage" href="#basics" data-quiz="basics"><rect class="hit" x="12" y="14" width="156" height="250" rx="12"/>
+        <path class="sym" d="M66,112 H114"/><path class="sym" d="M76,128 H104" stroke-width="6"/>
+        <text class="ch" x="90" y="236" text-anchor="middle">Chapter 0</text><text class="nm" x="90" y="256" text-anchor="middle">The mental model</text></a>
+      <a class="stage" href="#resistors" data-quiz="resistors"><rect class="hit" x="182" y="14" width="156" height="250" rx="12"/>
+        <path class="sym" d="M230,60 h6 l4,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l4,-8 h6"/>
+        <text class="ch" x="260" y="236" text-anchor="middle">Chapter 1</text><text class="nm" x="260" y="256" text-anchor="middle">Resistors</text></a>
+      <a class="stage" href="#power" data-quiz="power"><rect class="hit" x="352" y="14" width="156" height="250" rx="12"/>
+        <path class="sym" d="M408,118 H452 M408,132 H452"/>
+        <text class="ch" x="430" y="236" text-anchor="middle">Chapter 2</text><text class="nm" x="430" y="256" text-anchor="middle">Capacitors &amp; power</text></a>
+      <a class="stage" href="#transistors" data-quiz="transistors"><rect class="hit" x="522" y="14" width="156" height="250" rx="12"/>
+        <circle id="hero-glow" cx="600" cy="90" r="22" fill="#f5c211" filter="url(#hero-blur)" opacity="0"/>
+        <path class="sym" d="M588,80 H612 L600,102 Z M588,104 H612"/>
+        <path class="sym" d="M616,124 V148 M608,122 V132 M608,136 V146 M608,150 V160 M600,126 H608 M600,156 H608"/>
+        <text class="ch" x="600" y="236" text-anchor="middle">Chapter 3</text><text class="nm" x="600" y="256" text-anchor="middle">Transistors</text></a>
+      <path id="hero-gate" class="wire" d="M616,136 H726"/>
+      <a class="stage" href="#perfboard" data-quiz="perfboard"><rect class="hit" x="692" y="14" width="176" height="250" rx="12"/>
+        <rect class="sym" x="735" y="108" width="70" height="56" rx="4"/><path class="sym" d="M726,120 h9 M726,152 h9 M805,120 h9 M805,136 h9 M805,152 h9" stroke-width="2"/>
+        <text x="770" y="141" text-anchor="middle" class="lbl-s">MCU</text>
+        <text class="ch" x="780" y="236" text-anchor="middle">Chapter 4</text><text class="nm" x="780" y="256" text-anchor="middle">Perfboard &amp; datasheets</text></a>
+    </svg>
   </div>
+  <p class="hero-status" id="hero-status">Each part is a chapter. Pass a chapter's self-check and its part turns green. Pass all five and the LED switches on.</p>
+  <nav class="hero-list" aria-label="Chapters">
+    <a href="#basics" data-quiz="basics"><span class="num">0</span>The mental model · 10 min</a>
+    <a href="#resistors" data-quiz="resistors"><span class="num">1</span>Why that resistor? · 30 min</a>
+    <a href="#power" data-quiz="power"><span class="num">2</span>Capacitors &amp; power · 30 min</a>
+    <a href="#transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs · 25 min</a>
+    <a href="#perfboard" data-quiz="perfboard"><span class="num">4</span>Perfboard &amp; datasheets · 25 min</a>
+  </nav>
 
-  <div class="grid3">
-    <a class="mini-card" href="#basics"><span class="eyebrow">Chapter 0</span><b>The mental model</b><br><span class="small muted">Four rules that explain most things. 10 min.</span></a>
-    <a class="mini-card" href="#resistors"><span class="eyebrow">Chapter 1</span><b>Why that resistor?</b><br><span class="small muted">The five jobs resistors do. 25 min.</span></a>
-    <a class="mini-card" href="#power"><span class="eyebrow">Chapter 2</span><b>Capacitors &amp; power</b><br><span class="small muted">Decoupling, regulators, PSU sizing. 30 min.</span></a>
-    <a class="mini-card" href="#transistors"><span class="eyebrow">Chapter 3</span><b>Transistors &amp; MOSFETs</b><br><span class="small muted">Switching real loads safely. 25 min.</span></a>
-    <a class="mini-card" href="#perfboard"><span class="eyebrow">Chapter 4</span><b>Perfboard &amp; datasheets</b><br><span class="small muted">Planning, mirroring, reading specs. 25 min.</span></a>
-    <a class="mini-card" href="#cheatsheet"><span class="eyebrow">Keep</span><b>Cheat sheet</b><br><span class="small muted">Rules of thumb on one screen.</span></a>
+  <div class="how">
+    <div><b>In short</b>Each chapter opens with a dark summary box. Read only those and you still get the gist.</div>
+    <div><b>Widgets</b>Drag, click, and use the <em>Try</em> buttons. Realistic numbers, simplified physics.</div>
+    <div><b>On the bench</b>Five-minute experiments for your multimeter, breadboard and bench supply.</div>
+    <div><b>Self-checks</b>Five questions per chapter. Four right on the first try passes it.</div>
   </div>
 </section>
 
 <!-- ================================================================== CH 0 -->
 <section class="chapter" id="basics">
-  <span class="eyebrow">Chapter 0 · The mental model</span>
-  <h2>Four rules that explain most of it</h2>
+  <header class="chapter-head"><span class="kicker">Chapter 0: The mental model</span><h2>Four rules that explain most of it</h2><span class="time">10 min</span></header>
 
   <div class="tldr">
-    <span class="label">TL;DR</span>
+    <span class="label">In short</span>
     <ol>
       <li><b>Voltage is a difference</b> between two points. Never "at" one point.</li>
       <li><b>Current flows in a loop.</b> Whatever goes out on + comes back on ground.</li>
@@ -384,7 +522,7 @@
 
   <h3>Rule 1: voltage is always between two points</h3>
   <p>"5 V" is shorthand for "5 V above ground". It's like height: a shelf is "2 m high" only relative to the floor. That's why your multimeter has two probes.</p>
-  <p>It's also why the data pin on your ESP32 being "3.3 V" means nothing to an LED strip whose ground isn't connected to the ESP32's ground. The strip measures the signal against <em>its</em> floor. No shared floor, no signal.</p>
+  <p>It's also why the data pin on your ESP32 being "3.3 V" means nothing to an LED strip whose ground isn't connected to the ESP32's ground. The strip measures the signal against <em>its</em> floor, so without a shared ground it can't read the signal at all.</p>
 
   <h3>Rule 2: current flows in a complete loop</h3>
   <p>Nothing gets "used up" on the way round. The load takes <em>energy</em> out of the current, not current itself. Every amp that leaves the + terminal comes back through ground. So the ground wire on your LED strip carries <b>exactly as much current</b> as the 5 V wire. A thin ground wire drops voltage and heats up just like a thin positive wire.</p>
@@ -398,31 +536,36 @@
   <h3>Rule 4: power is heat</h3>
   <p>Unless it's making light, motion or sound, every watt ends up as heat. <span class="formula" style="margin:0 4px">P = V × I = I² × R</span> Double the current through a wire, resistor or MOSFET and it makes <b>4×</b> the heat. That's why "it worked at half brightness" projects melt at full white.</p>
 
+  <h3>How to read the diagrams</h3>
+  <p>Every diagram on this page uses the same colours:</p>
+  <div class="legend"><span><i style="border-color:#c42b2b"></i>+ supply rail</span><span><i style="border-color:#1d2a2f"></i>ground (GND)</span><span><i style="border-color:#1f5fae"></i>signal or measurement</span><span><i class="dot" style="background:#cf5a0c"></i>current flowing</span></div>
+  <p class="small muted">Green, amber and red mean "fine", "careful" and "problem". You'll see them in the verdict under each widget.</p>
   <div class="callout tip">
     <span class="label">About the water analogy</span>
-    <p>Water in a <em>closed loop</em> of pipe works for DC: voltage = pressure difference, current = flow, resistance = a narrow section of pipe. It gets shaky for capacitors and fails for transistors. From Chapter 1 on, this guide leans on graphs instead (like an LED's current-vs-voltage curve). They never lie.</p>
+    <p>Water in a <em>closed loop</em> of pipe works for DC: voltage = pressure difference, current = flow, resistance = a narrow section of pipe. It gets shaky for capacitors and fails for transistors. From Chapter 1 on, this guide leans on graphs instead, like an LED's current-vs-voltage curve, because they stay accurate where the analogy breaks.</p>
   </div>
 
   <div class="widget" id="w-ohm">
-    <div class="widget-head"><h4>Ohm's law playground</h4><span class="pill">Interactive</span></div>
+    <div class="widget-head"><h4>Ohm's law playground</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
     <p class="widget-hint">Drag the sliders. The dots show current (faster = more). The resistor glows as its power rises. A typical through-hole resistor is rated ¼ W.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#ohm-v": 5, "#ohm-r": "R1000"}'>5 V across 1 kΩ</button><button type="button" data-try='{"#ohm-v": 12, "#ohm-r": "R220"}'>12 V across 220 Ω</button><button type="button" data-try='{"#ohm-v": 24, "#ohm-r": "R47"}'>24 V across 47 Ω</button></div>
     <div class="widget-body two">
       <div class="controls">
         <label class="ctl"><span class="row"><span>Voltage</span><output id="ohm-v-o"></output></span>
           <input type="range" id="ohm-v" min="0" max="24" step="0.1" value="5"></label>
         <label class="ctl"><span class="row"><span>Resistance (standard values)</span><output id="ohm-r-o"></output></span>
-          <input type="range" id="ohm-r" min="0" max="48" step="1"></label>
+          <input type="range" id="ohm-r" min="0" max="48" step="1" data-e12="10,100000"></label>
         <p class="small muted" style="margin:0">Mental shortcut you'll use forever: <b>volts ÷ kΩ = mA</b>. 5 V across 1 kΩ = 5 mA.</p>
       </div>
       <svg class="viz" id="ohm-svg" viewBox="0 0 340 210" role="img" aria-label="A battery driving current through a resistor">
         <path id="ohm-path" class="wire" d="M70,95 V40 H270 V170 H70 V112"/>
         <rect x="45" y="96" width="50" height="15" fill="#fff"/>
-        <line x1="48" y1="95" x2="92" y2="95" stroke="#2e3436" stroke-width="3"/>
-        <line x1="59" y1="112" x2="81" y2="112" stroke="#2e3436" stroke-width="6"/>
+        <line x1="48" y1="95" x2="92" y2="95" stroke="#1d2a2f" stroke-width="3"/>
+        <line x1="59" y1="112" x2="81" y2="112" stroke="#1d2a2f" stroke-width="6"/>
         <text x="98" y="92" class="lbl-s">+</text><text x="98" y="122" class="lbl-s">−</text>
         <text x="40" y="108" text-anchor="end" class="lbl-b" id="ohm-vlbl">5 V</text>
         <rect x="256" y="68" width="28" height="74" fill="#fff"/>
-        <circle id="ohm-glow" cx="270" cy="105" r="30" fill="#e66100" opacity="0"/>
+        <circle id="ohm-glow" cx="270" cy="105" r="30" fill="#cf5a0c" opacity="0"/>
         <path id="ohm-res" class="part" d="M270,70 v6 l9,4 l-18,8 l18,8 l-18,8 l18,8 l-18,8 l18,8 l-9,4 v8" stroke-width="2.5"/>
         <text x="292" y="109" class="lbl-b" id="ohm-rlbl">220 Ω</text>
         <text x="170" y="30" text-anchor="middle" class="lbl" id="ohm-ilbl">I = …</text>
@@ -441,7 +584,7 @@
     const vIn = $('#ohm-v'), rIn = $('#ohm-r'), RV = e12Range(10, 1e5);
     rIn.max = RV.length - 1; rIn.value = RV.indexOf(220);
     const path = $('#ohm-path'), dotsG = $('#ohm-dots'), L = path.getTotalLength(), N = 14;
-    const dots = Array.from({ length: N }, () => svgEl('circle', { r: 3.5, fill: '#3584e4' }, dotsG));
+    const dots = Array.from({ length: N }, () => svgEl('circle', { r: 3.5, fill: '#cf5a0c' }, dotsG));
     let speed = 0, offset = 0, lastT = performance.now();
     function update() {
       const V = +vIn.value, R = RV[+rIn.value], I = V / R, P = V * I, share = P / 0.25;
@@ -456,22 +599,23 @@
       speed = V === 0 ? 0 : 28 * Math.log10(1 + I * 1000);
       const heat = clamp(share, 0, 1.5);
       $('#ohm-glow').setAttribute('opacity', (heat * 0.45).toFixed(2));
-      $('#ohm-glow').setAttribute('fill', share > 1 ? '#e01b24' : '#e66100');
-      $('#ohm-res').setAttribute('stroke', share > 1 ? '#a51d2d' : share > 0.5 ? '#c64600' : '#2e3436');
+      $('#ohm-glow').setAttribute('fill', share > 1 ? '#c42b2b' : '#cf5a0c');
+      $('#ohm-res').setAttribute('stroke', share > 1 ? '#8a1c22' : share > 0.5 ? '#c64600' : '#1d2a2f');
       const el = $('#ohm-verdict');
       if (V === 0) verdict(el, 'ok', 'No voltage, no current. (Rule 3: the resistor only "asks" for current when there\'s a voltage across it.)');
       else if (share > 1) verdict(el, 'bad', `<b>${si(P, 'W')} is over a ¼ W resistor's rating.</b> It will scorch. Use a higher power rating, a bigger R, or less voltage.`);
       else if (share > 0.5) verdict(el, 'warn', `<b>Within rating, but hot to touch.</b> Rule of thumb: run resistors at ≤ half their rating. Pick a ½ W part here.`);
       else verdict(el, 'ok', `<b>Comfortable for a ¼ W resistor.</b> ${I > 1 ? 'That much current is a lot for breadboard jumpers though (~1 A max).' : ''}`);
     }
+    function place() { dots.forEach((d, i) => { const p = path.getPointAtLength((offset + i * L / N) % L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); d.style.display = speed ? '' : 'none'; }); }
     function frame(t) {
       const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
       offset = (offset + speed * dt) % L;
-      dots.forEach((d, i) => { const p = path.getPointAtLength((offset + i * L / N) % L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); d.style.display = speed ? '' : 'none'; });
-      requestAnimationFrame(frame);
+      place();
     }
-    vIn.addEventListener('input', update); rIn.addEventListener('input', update);
-    update(); requestAnimationFrame(frame);
+    vIn.addEventListener('input', () => { update(); place(); }); rIn.addEventListener('input', () => { update(); place(); });
+    update(); place();
+    if (!REDUCED) visibleLoop($('#w-ohm'), frame);
   })();
   </script>
 
@@ -481,8 +625,8 @@
     <div class="mini-card"><h4>Parallel (side by side)</h4><p>Same <b>voltage</b> across each. Currents <b>add up</b>. Total R is smaller than the smallest one. This is your LED strip: every pixel sits across the same 5 V, and their currents sum on the power wires.</p></div>
   </div>
 
-  <div class="callout bench">
-    <span class="label">On the bench · see Rule 3 happen</span>
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+    <span class="label">On the bench: see Rule 3 happen</span>
     <ol>
       <li>Set your bench supply to 5 V with a 100 mA current limit. Connect a 1 kΩ resistor. The display shows ~5 mA. The resistor decided.</li>
       <li>Swap in a 100 Ω resistor and lower the current limit to 20 mA. The resistor "wants" 50 mA.</li>
@@ -514,12 +658,11 @@
 
 <!-- ================================================================== CH 1 -->
 <section class="chapter" id="resistors">
-  <span class="eyebrow">Chapter 1 · Resistors</span>
-  <h2>Why that resistor is there</h2>
+  <header class="chapter-head"><span class="kicker">Chapter 1: Resistors</span><h2>Why that resistor is there</h2><span class="time">30 min</span></header>
 
   <div class="tldr">
-    <span class="label">TL;DR</span>
-    <p>Almost every resistor does one of five jobs: <b>limit current</b>, <b>set a default</b> (pull-up/down), <b>divide a voltage</b>, <b>tame a signal edge</b>, or <b>drive a transistor</b>. Spot the job and the value stops being magic. There's a <a href="#spotter">cheat sheet</a> at the end.</p>
+    <span class="label">In short</span>
+    <p>Almost every resistor does one of five jobs: <b>limit current</b>, <b>set a default</b> (pull-up/down), <b>divide a voltage</b>, <b>tame a signal edge</b>, or <b>drive a transistor</b>. Spot the job and the value stops being magic. There's a <a href="#spotter">table of all five</a> at the end of the chapter, plus one special case: USB-C.</p>
   </div>
 
   <h3 id="leds">Job 1: limiting current (the LED resistor)</h3>
@@ -529,8 +672,9 @@
   <p><b>Worked example:</b> 5 V supply, red LED (V<sub>f</sub> ≈ 2 V), 5 mA. (5 − 2) ÷ 0.005 = 600 Ω. The nearest standard value above that is 680 Ω.</p>
 
   <div class="widget" id="w-led">
-    <div class="widget-head"><h4>LED resistor calculator, with the "why" plotted</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">The steep red curve is the LED. The dashed line is the resistor's <b>load line</b>: every voltage/current pair the resistor allows. Where they cross is what actually happens. <b>Try:</b> 12 V and 30 mA (watch the resistor power), then 3.3 V with a white LED, then tick "Remove the resistor".</p>
+    <div class="widget-head"><h4>LED resistor calculator, with the "why" plotted</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">The steep curve is the LED. The dashed line is the resistor's <b>load line</b>: every voltage/current pair the resistor allows. Where they cross is what actually happens.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#led-vs": "12", "#led-col": "red", "#led-i": 30, "#led-nores": false}'>12 V at 30 mA</button><button type="button" data-try='{"#led-vs": "3.3", "#led-col": "white", "#led-i": 10, "#led-nores": false}'>White LED on 3.3 V</button><button type="button" data-try='{"#led-vs": "5", "#led-col": "red", "#led-i": 10, "#led-nores": true}'>Remove the resistor</button></div>
     <div class="widget-body two">
       <div class="controls">
         <div class="ctl"><span class="row"><span>Supply voltage</span></span>
@@ -543,8 +687,8 @@
         <svg viewBox="0 0 220 90" style="width:100%;max-width:260px" aria-hidden="true">
           <defs><filter id="led-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>
           <circle id="led-halo" cx="60" cy="45" r="30" filter="url(#led-blur)" opacity="0"/>
-          <path id="led-dome" d="M42,62 V40 a18,18 0 0 1 36,0 V62 Z" stroke="#2e3436" stroke-width="1.5"/>
-          <line x1="38" y1="62" x2="82" y2="62" stroke="#2e3436" stroke-width="2"/>
+          <path id="led-dome" d="M42,62 V40 a18,18 0 0 1 36,0 V62 Z" stroke="#1d2a2f" stroke-width="1.5"/>
+          <line x1="38" y1="62" x2="82" y2="62" stroke="#1d2a2f" stroke-width="2"/>
           <text id="led-dead" x="60" y="48" text-anchor="middle" class="lbl-b" fill="#fff" style="display:none">✕</text>
           <text x="100" y="40" class="lbl" id="led-blbl">brightness</text>
           <text x="100" y="58" class="lbl-s" id="led-blbl2"></text>
@@ -554,8 +698,8 @@
         <defs><clipPath id="led-clip"><rect x="46" y="10" width="258" height="150"/></clipPath></defs>
         <g id="led-axes"></g>
         <path id="led-curve" fill="none" stroke-width="2.5" clip-path="url(#led-clip)"/>
-        <path id="led-load" fill="none" stroke="#5e5c64" stroke-width="1.5" stroke-dasharray="5 4" clip-path="url(#led-clip)"/>
-        <circle id="led-op" r="5" fill="#fff" stroke="#2e3436" stroke-width="2"/>
+        <path id="led-load" fill="none" stroke="#55636a" stroke-width="1.5" stroke-dasharray="5 4" clip-path="url(#led-clip)"/>
+        <circle id="led-op" r="5" fill="#fff" stroke="#1d2a2f" stroke-width="2"/>
         <text id="led-optext" class="lbl-s" x="300" y="24" text-anchor="end"></text>
       </svg>
     </div>
@@ -570,7 +714,7 @@
   <script>
   (() => {
     const VF = { red: 2.0, yellow: 2.1, green: 3.0, blue: 3.1, white: 3.1 };
-    const COL = { red: '#e01b24', yellow: '#f5c211', green: '#2ec27e', blue: '#3584e4', white: '#a8c8ff' };
+    const COL = { red: '#c42b2b', yellow: '#f5c211', green: '#2ec27e', blue: '#1f5fae', white: '#a8c8ff' };
     const vsSeg = $('#led-vs'), colSeg = $('#led-col'), iIn = $('#led-i'), noRes = $('#led-nores');
     // Toy LED model: 20 mA at Vf, ×e every 80 mV. Steep enough to show the point.
     const ledI = (v, vf) => 0.02 * Math.exp((v - vf) / 0.08);
@@ -605,7 +749,7 @@
 
       // the LED itself
       const b = clamp(op.i / 0.02, 0, 1.6);
-      $('#led-dome').setAttribute('fill', dead ? '#5e5c64' : COL[col]);
+      $('#led-dome').setAttribute('fill', dead ? '#55636a' : COL[col]);
       $('#led-dome').setAttribute('fill-opacity', dead ? 1 : (0.35 + 0.65 * Math.min(b, 1)).toFixed(2));
       $('#led-halo').setAttribute('fill', COL[col]);
       $('#led-halo').setAttribute('opacity', dead ? 0 : (0.75 * Math.min(b, 1.2)).toFixed(2));
@@ -633,14 +777,14 @@
     <p>You need <b>spare voltage</b> for the resistor to work with. The more headroom, the less V<sub>f</sub> variation matters. Try it: in the widget, pick 3.3 V and a white LED and read the warning.</p>
   </details>
   <div class="callout tip">
-    <span class="label">Tip · you need less current than you think</span>
+    <span class="label">You need less current than you think</span>
     <p>Modern LEDs are bright at 2–5 mA. The "20 mA" in old tutorials is close to the <em>maximum</em>, not the target. Status LEDs on your PCB at 1–2 mA look fine and save power.</p>
   </div>
   <div class="callout warn">
     <span class="label">ESP32 pin limits</span>
     <p>An ESP32 pin can source up to ~40 mA at maximum drive strength, but its voltage sags as it does, and all pins share a total budget. Treat <b>~20 mA as a comfortable ceiling</b>. For anything hungrier, use a transistor (<a href="#transistors">Chapter 3</a>).</p>
   </div>
-  <div class="callout bench">
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
     <ol>
       <li>Set your multimeter to <b>diode mode</b> (the ▷| symbol). Put the red probe on the LED's long leg (anode), black on the short leg. It glows faintly and the meter shows V<sub>f</sub>: ≈ 1.8–2.0 V for red. Many meters can't push enough voltage for blue or white LEDs and just show "OL". That's normal.</li>
@@ -659,16 +803,16 @@
   <p>For reference, the ESP32 reads <b>HIGH above ~2.5 V</b> and <b>LOW below ~0.8 V</b>. In between, it's a coin flip. The widget marks those two lines.</p>
 
   <div class="widget" id="w-pull">
-    <div class="widget-head"><h4>Floating pin simulator</h4><span class="pill">Interactive</span></div>
+    <div class="widget-head"><h4>Floating pin simulator</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
     <p class="widget-hint">Pick a wiring, then hold the button. The scope shows the pin voltage. The strip under it shows what <code>digitalRead()</code> returns. Dashed lines are the ESP32's input thresholds.</p>
     <div class="widget-body">
-      <div class="btn-row">
-        <div class="seg" id="pu-mode"><button data-v="none" aria-pressed="true">No resistor</button><button data-v="pullup">10 kΩ pull-up</button><button data-v="pulldown">10 kΩ pull-down</button><button data-v="wire">Wire to 3.3 V (!)</button></div>
-        <button class="btn suggested" id="pu-btn" aria-pressed="false">Hold to press button</button>
-      </div>
+      <div class="seg" id="pu-mode"><button data-v="none" aria-pressed="true">No resistor</button><button data-v="pullup">10 kΩ pull-up</button><button data-v="pulldown">10 kΩ pull-down</button><button data-v="wire">Wire to 3.3 V (!)</button></div>
       <div class="widget-body two" style="padding:0">
-        <svg class="viz" id="pu-svg" viewBox="0 0 300 230" role="img" aria-label="Button and resistor schematic"><g id="pu-g"></g></svg>
-        <canvas class="viz" id="pu-scope" width="640" height="300" aria-label="Pin voltage over time"></canvas>
+        <svg class="viz schematic" id="pu-svg" viewBox="0 0 300 230" role="img" aria-label="Button and resistor schematic"><g id="pu-g"></g></svg>
+        <div style="display:grid;gap:10px">
+          <canvas class="viz" id="pu-scope" width="640" height="300" role="img" aria-label="Scope: pin voltage over time, with the ESP32's HIGH and LOW thresholds"></canvas>
+          <div class="btn-row"><button class="btn suggested" id="pu-btn" aria-pressed="false">Hold to press button</button><span class="small muted">Strip under the trace: blue = reads HIGH, grey = LOW.</span></div>
+        </div>
       </div>
     </div>
     <div class="readouts">
@@ -693,7 +837,7 @@
     btn.addEventListener('click', e => e.preventDefault());
 
     function sw(x, y1, y2, closed, hot) {
-      const a = y1 + 14, b = y2 - 14, col = hot ? '#e01b24' : '#2e3436';
+      const a = y1 + 14, b = y2 - 14, col = hot ? '#c42b2b' : '#1d2a2f';
       return `<path class="part" d="M${x},${y1} V${a} M${x},${b} V${y2}" stroke="${col}"/>
         <circle cx="${x}" cy="${a}" r="3" fill="#fff" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${b}" r="3" fill="#fff" stroke="${col}" stroke-width="2"/>
         <path class="part" stroke="${col}" d="${closed ? `M${x},${b} L${x},${a}` : `M${x},${b} L${x + 16},${a + 2}`}"/>
@@ -701,20 +845,20 @@
     }
     function draw() {
       const mode = segVal(modeSeg), x = 150, ny = 115, hot = mode === 'wire' && pressed;
-      const cur = '#e66100';
+      const cur = '#cf5a0c';
       let s = `<text x="60" y="24" class="lbl">3.3 V</text><path class="wire" d="M60,30 H${x}"/>`;
-      s += `<path class="wire" d="M${x},${ny} H215"/><circle cx="${x}" cy="${ny}" r="3.5" fill="#2e3436"/>`;
-      s += `<rect x="215" y="${ny - 16}" width="70" height="32" rx="6" fill="#e8f1fc" stroke="#3584e4"/><text x="250" y="${ny + 5}" text-anchor="middle" class="lbl">GPIO</text>`;
+      s += `<path class="wire" d="M${x},${ny} H215"/><circle cx="${x}" cy="${ny}" r="3.5" fill="#1d2a2f"/>`;
+      s += `<rect x="215" y="${ny - 16}" width="70" height="32" rx="6" fill="#e8f0f9" stroke="#1f5fae"/><text x="250" y="${ny + 5}" text-anchor="middle" class="lbl">GPIO</text>`;
       if (mode === 'pullup') {
-        s += `<path class="part" d="${zig(x, 30, ny)}" stroke="${pressed ? cur : '#2e3436'}"/><text x="${x + 14}" y="76" class="lbl-s">10 kΩ</text>`;
+        s += `<path class="part" d="${zig(x, 30, ny)}" stroke="${pressed ? cur : '#1d2a2f'}"/><text x="${x + 14}" y="76" class="lbl-s">10 kΩ</text>`;
         s += sw(x, ny, 195, pressed, false) + gnd(x, 195);
       } else if (mode === 'pulldown') {
         s += sw(x, 30, ny, pressed, false);
-        s += `<path class="part" d="${zig(x, ny, 195)}" stroke="${pressed ? cur : '#2e3436'}"/><text x="${x + 14}" y="160" class="lbl-s">10 kΩ</text>` + gnd(x, 195);
+        s += `<path class="part" d="${zig(x, ny, 195)}" stroke="${pressed ? cur : '#1d2a2f'}"/><text x="${x + 14}" y="160" class="lbl-s">10 kΩ</text>` + gnd(x, 195);
       } else if (mode === 'wire') {
-        s += `<path class="part" d="M${x},30 V${ny}" stroke="${hot ? '#e01b24' : '#2e3436'}" stroke-width="${hot ? 3 : 2}"/><text x="${x + 10}" y="76" class="lbl-s">plain wire</text>`;
+        s += `<path class="part" d="M${x},30 V${ny}" stroke="${hot ? '#c42b2b' : '#1d2a2f'}" stroke-width="${hot ? 3 : 2}"/><text x="${x + 10}" y="76" class="lbl-s">plain wire</text>`;
         s += sw(x, ny, 195, pressed, hot) + gnd(x, 195);
-        if (hot) s += `<text x="20" y="215" class="lbl-b" fill="#e01b24">SHORT CIRCUIT</text>`;
+        if (hot) s += `<text x="20" y="215" class="lbl-b" fill="#c42b2b">SHORT CIRCUIT</text>`;
       } else {
         s += `<text x="${x + 10}" y="76" class="lbl-s">(nothing here)</text>`;
         s += sw(x, ny, 195, pressed, false) + gnd(x, 195);
@@ -740,21 +884,24 @@
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = '#efefef'; ctx.lineWidth = 1;
       [0, 1, 2, 3].forEach(v => { ctx.beginPath(); ctx.moveTo(40, y(v)); ctx.lineTo(W, y(v)); ctx.stroke(); });
-      ctx.fillStyle = '#77767b'; ctx.font = '20px system-ui'; ctx.textAlign = 'right';
+      ctx.fillStyle = '#66737a'; ctx.font = '20px system-ui'; ctx.textAlign = 'right';
       [0, 1, 2, 3].forEach(v => ctx.fillText(v + 'V', 36, y(v) + 6));
-      ctx.setLineDash([8, 6]); ctx.strokeStyle = '#9a9996';
-      [[VIH, 'HIGH above here'], [VIL, 'LOW below here']].forEach(([v, l]) => { ctx.beginPath(); ctx.moveTo(40, y(v)); ctx.lineTo(W, y(v)); ctx.stroke(); ctx.textAlign = 'left'; ctx.fillStyle = '#77767b'; ctx.font = '18px system-ui'; ctx.fillText(l, 48, y(v) - 6); });
+      ctx.setLineDash([8, 6]); ctx.strokeStyle = '#8b979c';
+      [VIH, VIL].forEach(v => { ctx.beginPath(); ctx.moveTo(40, y(v)); ctx.lineTo(W, y(v)); ctx.stroke(); });
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(229,165,10,.08)'; ctx.fillRect(40, y(VIH), W - 40, y(VIL) - y(VIH));
-      ctx.strokeStyle = mode === 'none' && !pressed ? '#e66100' : mode === 'wire' && pressed ? '#e01b24' : '#3584e4';
+      ctx.strokeStyle = mode === 'wire' && pressed ? '#b3262d' : '#1f5fae';
       ctx.lineWidth = 3; ctx.beginPath();
       const dx = (W - 40) / (N - 1);
       buf.forEach((v, i) => { const X = 40 + i * dx; i ? ctx.lineTo(X, y(v)) : ctx.moveTo(X, y(v)); });
       ctx.stroke();
       // digital strip
       const sy = H - 38, sh = 24;
-      dig.forEach((d, i) => { ctx.fillStyle = d ? '#3584e4' : '#deddda'; ctx.fillRect(40 + i * dx, sy, dx + 0.6, sh); });
-      ctx.fillStyle = '#5e5c64'; ctx.font = '18px system-ui'; ctx.textAlign = 'right'; ctx.fillText('read', 36, sy + 18);
+      dig.forEach((d, i) => { ctx.fillStyle = d ? '#1f5fae' : '#e3eae7'; ctx.fillRect(40 + i * dx, sy, dx + 0.6, sh); });
+      ctx.fillStyle = '#55636a'; ctx.font = '18px system-ui'; ctx.textAlign = 'right'; ctx.fillText('read', 36, sy + 18);
+      // threshold labels last, on a white tab, so the trace never hides them
+      ctx.font = '600 18px system-ui'; ctx.textAlign = 'right';
+      [[VIH, 'HIGH above'], [VIL, 'LOW below']].forEach(([v, l]) => { const w = ctx.measureText(l).width + 12; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(W - w - 6, y(v) - 22, w, 22); ctx.fillStyle = '#55636a'; ctx.fillText(l, W - 12, y(v) - 6); });
     }
     function frame(now) {
       const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; acc += dt;
@@ -774,7 +921,6 @@
       $('#pu-i').textContent = ri;
       $('#pu-ph').textContent = mode === 'none' ? Math.floor(edges.length / 2) : '0';
       render();
-      requestAnimationFrame(frame);
     }
     function explain() {
       const mode = segVal(modeSeg), el = $('#pu-verdict');
@@ -784,7 +930,7 @@
       else verdict(el, 'bad', '<b>Released it\'s fine, but pressing shorts 3.3 V straight to GND.</b> The regulator current-limits, or the board browns out (its voltage sags until the chip resets). That\'s why it\'s a resistor and not a wire.');
     }
     initSeg(modeSeg, () => { draw(); explain(); edges.length = 0; });
-    draw(); explain(); requestAnimationFrame(frame);
+    draw(); explain(); frame(performance.now()); visibleLoop($('#w-pull'), frame);
   })();
   </script>
 
@@ -808,10 +954,11 @@
   </div>
   <details>
     <summary>Why I²C always needs pull-ups</summary>
-    <p>I²C lines are <b>open-drain</b>: every chip on the bus can pull the line LOW, but none can drive it HIGH. The pull-up resistors are what make HIGH exist. No pull-ups, no I²C.</p>
+    <p>I²C lines are <b>open-drain</b>: every chip on the bus can pull the line LOW, but none can drive it HIGH. The pull-up resistors are what make HIGH exist, so I²C can't work without them.</p>
     <p>Most breakout boards include their own 4.7–10 kΩ pull-ups. Three boards on one bus means three pull-ups in parallel (~1.5–3 kΩ). That's usually still fine. Ten boards might not be.</p>
   </details>
 
+  <p class="checkpoint">Two of five resistor jobs done. Good place for a break.</p>
   <h3 id="dividers">Job 3: dividing a voltage</h3>
   <p>Put two resistors in series across a voltage. The point between them sits at a fixed fraction of it:</p>
   <div class="formula">V<sub>out</sub> = V<sub>in</sub> × R2 ÷ (R1 + R2)</div>
@@ -819,13 +966,14 @@
   <p>Typical use: reading a 12 V battery with the ESP32's ADC (analog input). Its useful range tops out around <b>2.45 V</b>; above that, readings flatten and get inaccurate. Size the divider for the <em>highest</em> voltage you'll see. A "12 V" lead-acid battery reads 14.4 V while charging.</p>
 
   <div class="widget" id="w-div">
-    <div class="widget-head"><h4>Voltage divider, and what loading does to it</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">Pick values, then attach a load to the output. An ADC pin is a very light load. A 1 kΩ load is "trying to power something from a divider". <b>Try:</b> set V<sub>in</sub> to 14.4 V, then find R1/R2 that keep the output under 2.45 V.</p>
+    <div class="widget-head"><h4>Voltage divider, and what loading does to it</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">Pick values, then attach a load to the output. An ADC pin is a very light load. A 1 kΩ load is "trying to power something from a divider".</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#dv-vin": 14.4, "#dv-r1": "R47000", "#dv-r2": "R10000", "#dv-load": "0"}'>Charging battery (14.4 V)</button><button type="button" data-try='{"#dv-vin": 14.4, "#dv-r1": "R100000", "#dv-r2": "R18000", "#dv-load": "0"}'>Fix it: 100 kΩ / 18 kΩ</button><button type="button" data-try='{"#dv-load": "1000"}'>Power a 1 kΩ load</button></div>
     <div class="widget-body two">
       <div class="controls">
         <label class="ctl"><span class="row"><span>V<sub>in</sub></span><output id="dv-vin-o"></output></span><input type="range" id="dv-vin" min="0" max="24" step="0.1" value="12"></label>
-        <label class="ctl"><span class="row"><span>R1 (top)</span><output id="dv-r1-o"></output></span><input type="range" id="dv-r1" min="0" max="36" step="1"></label>
-        <label class="ctl"><span class="row"><span>R2 (bottom)</span><output id="dv-r2-o"></output></span><input type="range" id="dv-r2" min="0" max="36" step="1"></label>
+        <label class="ctl"><span class="row"><span>R1 (top)</span><output id="dv-r1-o"></output></span><input type="range" id="dv-r1" min="0" max="36" step="1" data-e12="1000,1000000"></label>
+        <label class="ctl"><span class="row"><span>R2 (bottom)</span><output id="dv-r2-o"></output></span><input type="range" id="dv-r2" min="0" max="36" step="1" data-e12="1000,1000000"></label>
         <div class="ctl"><span class="row"><span>Load on the output</span></span>
           <div class="seg" id="dv-load"><button data-v="0" aria-pressed="true">ADC pin</button><button data-v="100000">100 kΩ</button><button data-v="10000">10 kΩ</button><button data-v="1000">1 kΩ</button></div></div>
       </div>
@@ -851,13 +999,13 @@
       $('#dv-vu').textContent = Vu.toFixed(2) + ' V'; $('#dv-vl').textContent = Vl.toFixed(2) + ' V';
       $('#dv-i').textContent = si(I, 'A'); $('#dv-ratio').textContent = '1 : ' + ((R1 + R2) / R2).toFixed(2);
       const danger = Vl > 3.3, sat = Vl > 2.45;
-      const outCol = danger ? '#e01b24' : sat ? '#e5a50a' : '#2ec27e';
-      let s = `<text x="20" y="22" class="lbl">V<tspan baseline-shift="sub" font-size="9">in</tspan> = ${Vin.toFixed(1)} V</text><path class="wire" d="M100,28 V30"/><circle cx="100" cy="28" r="3.5" fill="#2e3436"/>`;
+      const outCol = danger ? '#b3262d' : sat ? '#b98000' : '#1b7a4b';
+      let s = `<text x="20" y="22" class="lbl">V<tspan baseline-shift="sub" font-size="9">in</tspan> = ${Vin.toFixed(1)} V</text><path class="wire" d="M100,28 V30"/><circle cx="100" cy="28" r="3.5" fill="#1d2a2f"/>`;
       s += `<path class="part" d="${zig(100, 30, 115)}"/><text x="114" y="76" class="lbl-s">R1 ${si(R1, 'Ω')}</text>`;
       s += `<path class="part" d="${zig(100, 125, 210)}"/><text x="114" y="172" class="lbl-s">R2 ${si(R2, 'Ω')}</text>`;
-      s += `<path class="wire" d="M100,115 V125 M100,120 H200"/><circle cx="100" cy="120" r="3.5" fill="#2e3436"/>` + gnd(100, 210);
+      s += `<path class="wire" d="M100,115 V125 M100,120 H200"/><circle cx="100" cy="120" r="3.5" fill="#1d2a2f"/>` + gnd(100, 210);
       s += `<rect x="168" y="96" width="120" height="48" rx="8" fill="#fff" stroke="${outCol}" stroke-width="2"/><text x="228" y="115" text-anchor="middle" class="lbl-s">V<tspan baseline-shift="sub" font-size="8">out</tspan></text><text x="228" y="135" text-anchor="middle" class="lbl-b" fill="${outCol}">${Vl.toFixed(2)} V</text>`;
-      if (RL) s += `<path class="wire" d="M200,144 V150"/><path class="part" d="${zig(200, 150, 215)}" stroke="#e66100"/><text x="214" y="186" class="lbl-s" fill="#e66100">load ${si(RL, 'Ω')}</text>` + gnd(200, 215);
+      if (RL) s += `<path class="wire" d="M200,144 V150"/><path class="part" d="${zig(200, 150, 215)}" stroke="#cf5a0c"/><text x="214" y="186" class="lbl-s" fill="#cf5a0c">load ${si(RL, 'Ω')}</text>` + gnd(200, 215);
       else s += `<text x="228" y="165" text-anchor="middle" class="lbl-s">→ ESP32 ADC pin</text><text x="228" y="180" text-anchor="middle" class="lbl-s">(draws ≈ nothing)</text>`;
       $('#dv-g').innerHTML = s;
       const el = $('#dv-verdict'), drop = Vu > 0 ? (Vu - Vl) / Vu : 0;
@@ -891,8 +1039,9 @@
   <p><b>Where it goes:</b> the textbook spot (and QuinLED's) is <b>close to the chip that drives the line</b>. There it damps the edge at the source and protects the pin. Adafruit suggests the pixel end instead. For short hobby runs both work. For long runs, the best value depends on the cable: data bundled tightly with GND may want a smaller resistor (~33–100 Ω).</p>
 
   <div class="widget" id="w-ring">
-    <div class="widget-head"><h4>Edge ringing vs series resistance</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">A 5 V edge from a level shifter travels down a wire to the first pixel. <b>Try:</b> start at 0 Ω, then raise the resistor until the overshoot disappears. Keep going to 1 kΩ and watch the edge get too slow for WS2812 timing.</p>
+    <div class="widget-head"><h4>Edge ringing vs series resistance</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">A 5 V edge from a level shifter travels down a wire to the first pixel. Too little resistance rings. Too much makes the edge too slow.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#rg-r": 0, "#rg-l": 2}'>No resistor</button><button type="button" data-try='{"#rg-r": 330, "#rg-l": 2}'>330 Ω</button><button type="button" data-try='{"#rg-r": 1000, "#rg-l": 2}'>Too much: 1 kΩ</button></div>
     <div class="widget-body two">
       <div class="controls">
         <label class="ctl"><span class="row"><span>Series resistor</span><output id="rg-r-o"></output></span><input type="range" id="rg-r" min="0" max="1000" step="10" value="0"></label>
@@ -900,9 +1049,9 @@
         <p class="small muted" style="margin:0">Toy model: the wire is one lump of inductance (~0.7 µH/m) and capacitance (~50 pF/m). Real wires are transmission lines, but the lesson is the same.</p>
       </div>
       <svg class="viz" id="rg-svg" viewBox="0 0 340 220" role="img" aria-label="Voltage at the first pixel over time"><g id="rg-axes"></g>
-        <path id="rg-ref" fill="none" stroke="#9a9996" stroke-dasharray="5 4"/><path id="rg-vih" fill="none" stroke="#e5a50a" stroke-dasharray="3 3"/>
-        <text id="rg-vih-t" class="lbl-s" fill="#8a6100">WS2812 HIGH threshold</text>
-        <path id="rg-trace" fill="none" stroke="#3584e4" stroke-width="2.5"/></svg>
+        <path id="rg-ref" fill="none" stroke="#8b979c" stroke-dasharray="5 4"/><path id="rg-vih" fill="none" stroke="#b98000" stroke-dasharray="3 3"/>
+        <text id="rg-vih-t" class="lbl-s" fill="#6e4d00">WS2812 HIGH threshold</text>
+        <path id="rg-trace" fill="none" stroke="#1f5fae" stroke-width="2.5"/></svg>
     </div>
     <div class="readouts">
       <div class="readout"><div class="k">Peak voltage</div><div class="v" id="rg-peak">–</div></div>
@@ -913,7 +1062,7 @@
   </div>
   <script>
   (() => {
-    const rIn = $('#rg-r'), lIn = $('#rg-l'), box = { x: 40, y: 12, w: 288, h: 168 };
+    const rIn = $('#rg-r'), lIn = $('#rg-l'), box = { x: 40, y: 12, w: 278, h: 168 };
     function sim(Rs, len) {
       const Vs = 5, R = 20 + Rs, L = 0.7e-6 * len + 20e-9, C = 50e-12 * len + 15e-12, dt = 0.02e-9;
       let i = 0, v = 0; const pts = [];
@@ -934,7 +1083,6 @@
       const rise = t10 && t90 ? t90[0] - t10[0] : null;
       $('#rg-peak').textContent = peak.toFixed(2) + ' V'; $('#rg-os').textContent = (os * 100).toFixed(0) + ' %';
       $('#rg-rise').textContent = rise == null ? '> 300 ns' : rise.toFixed(0) + ' ns';
-      $('#rg-trace').setAttribute('stroke', os > 0.25 || rise == null || rise > 250 ? '#e01b24' : os > 0.1 || rise > 150 ? '#e5a50a' : '#3584e4');
       const el = $('#rg-verdict');
       if (rise == null || rise > 250) verdict(el, 'bad', `<b>Edge too slow.</b> A WS2812 "0" bit is a ~0.4 µs pulse. A rise time this long eats into it and the strip misreads bits. Use less resistance.`);
       else if (os > 0.25) verdict(el, 'bad', `<b>Heavy ringing:</b> the edge overshoots to ${peak.toFixed(1)} V and bounces below the threshold again. That's flicker, a glitchy first pixel, and stress on its input.`);
@@ -949,6 +1097,7 @@
   <h3 id="drive">Job 5: driving a transistor</h3>
   <p>A resistor between a GPIO and a transistor's base (BJT) sets how hard you push it on. A small one on a MOSFET gate (10–220 Ω) slows the edge and stops ringing. Both are in <a href="#transistors">Chapter 3</a>.</p>
 
+  <p class="checkpoint">All five jobs covered. Next: spot them on a real board.</p>
   <h3 id="spotter">Spot the job: a cheat sheet</h3>
   <div class="table-wrap"><table>
     <thead><tr><th>Where you see it</th><th>Job</th><th>Typical value</th></tr></thead>
@@ -967,15 +1116,17 @@
   </table></div>
 
   <h4 style="margin-top:28px">Now on a real board</h4>
-  <p>This is a simplified ESP32 controller with a status LED, an LED strip output, a fan switch, USB-C power and a battery monitor. It has 10 resistors. Name the job of each.</p>
+  <p>A simplified ESP32 controller: status LED, LED strip output, fan switch, USB-C power and a battery monitor. It has 10 resistors. Two pairs work as a team, so there are 8 jobs to name.</p>
   <div class="widget" id="w-spot">
-    <div class="widget-head"><h4>Spot the job</h4><span class="pill">Interactive</span><span class="quiz-status" id="sp-score"></span></div>
-    <p class="widget-hint">Click a resistor (its label or zigzag), then pick its job. Wrong guesses get a hint. Follow where each end of the resistor goes: that's usually the whole answer.</p>
-    <div class="widget-body">
-      <svg class="viz" id="sp-svg" viewBox="0 0 760 450" role="img" aria-label="ESP32 controller schematic with ten resistors"></svg>
-      <div class="pb-status" id="sp-q">Click a resistor on the board.</div>
-      <div class="btn-row" id="sp-jobs"></div>
-      <div class="verdict" id="sp-fb" hidden style="margin:0"></div>
+    <div class="widget-head"><h4>Spot the job</h4><span class="quiz-status" id="sp-score"></span></div>
+    <p class="widget-hint">Pick a resistor (click it, or Tab to it), then choose its job on the right. Wrong guesses get a hint. Tip: follow where each end of the resistor goes. That's usually the whole answer.</p>
+    <div class="widget-body spot">
+      <div class="scroll-x"><svg class="viz schematic" id="sp-svg" viewBox="28 22 732 424" role="group" aria-label="ESP32 controller schematic with ten resistors"></svg></div>
+      <div class="spot-panel">
+        <div class="pb-status" id="sp-q" aria-live="polite">Pick a resistor on the board.</div>
+        <div class="jobs" id="sp-jobs"></div>
+        <div class="verdict" id="sp-fb" hidden aria-live="polite"></div>
+      </div>
     </div>
   </div>
   <script>
@@ -1002,7 +1153,7 @@
         desc: 'R5 · 100 Ω between GPIO17 and the MOSFET gate',
         e: 'Gate resistor: it softens the edge on the MOSFET gate and stops the gate wire from ringing. It can be small because a gate draws no steady current.',
         h: 'It\'s in series between a GPIO and a transistor\'s control pin.' },
-      r6: { d: [zig(600, 248, 300)], lbl: [[612, 278, 'R6 10k']], hit: [584, 246, 64, 56], job: 'default',
+      r6: { d: [zig(600, 248, 300)], lbl: [[612, 278, 'R6 10k']], hit: [584, 246, 74, 56], job: 'default',
         desc: 'R6 · 10 kΩ from the MOSFET gate to GND',
         e: 'Gate pull-down: it keeps the MOSFET (and the fan) off while GPIO17 floats during boot and flashing.',
         h: 'One end on the gate, the other on GND. What does the gate do when the GPIO isn\'t driving it yet?' },
@@ -1019,37 +1170,39 @@
     const solved = new Set(); let sel = null;
     const STATIC = `
       <text x="130" y="40" class="lbl">3.3 V</text><path class="wire" d="M130,50 H245"/>
-      <rect x="300" y="100" width="160" height="230" rx="10" fill="#e8f1fc" stroke="#3584e4"/>
+      <rect x="300" y="100" width="160" height="230" rx="10" fill="#e8f0f9" stroke="#1f5fae"/>
       <text x="380" y="220" text-anchor="middle" class="lbl-b">ESP32</text>
       <text x="308" y="134" class="lbl-s">EN</text><text x="308" y="194" class="lbl-s">GPIO0</text><text x="308" y="304" class="lbl-s">GPIO2</text>
       <text x="452" y="154" text-anchor="end" class="lbl-s">GPIO16</text><text x="452" y="244" text-anchor="end" class="lbl-s">GPIO17</text>
       <text x="410" y="322" text-anchor="middle" class="lbl-s">GPIO34 (ADC)</text>
       <path class="wire" d="M300,130 H230 M300,190 H150 M300,300 H280"/>
       <text x="236" y="147" class="lbl-s">+1 µF cap</text>
-      <path class="part" d="M150,190 V204 M150,236 V250"/><circle cx="150" cy="208" r="3" fill="#fff" stroke="#2e3436" stroke-width="2"/><circle cx="150" cy="232" r="3" fill="#fff" stroke="#2e3436" stroke-width="2"/>
+      <path class="part" d="M150,190 V204 M150,236 V250"/><circle cx="150" cy="208" r="3" fill="#fff" stroke="#1d2a2f" stroke-width="2"/><circle cx="150" cy="232" r="3" fill="#fff" stroke="#1d2a2f" stroke-width="2"/>
       <path class="part" d="M150,232 L164,210"/><text x="170" y="226" class="lbl-s">BOOT</text>${gnd(150, 250)}
       <path class="part" d="M220,290 L220,310 L198,300 Z M196,290 V310"/><path class="wire" d="M196,300 H170 V312"/>${gnd(170, 312)}
       <text x="146" y="284" class="lbl-s">status LED</text>
-      <path class="wire" d="M460,150 H480"/><rect x="480" y="132" width="80" height="36" rx="6" fill="#fff" stroke="#2e3436"/><text x="520" y="154" text-anchor="middle" class="lbl-s">74AHCT125</text>
-      <path class="wire" d="M560,150 H575 M635,150 H650"/><rect x="650" y="130" width="95" height="40" rx="6" fill="#fffbe6" stroke="#e5a50a"/><text x="697" y="148" text-anchor="middle" class="lbl-s">LED strip</text><text x="697" y="162" text-anchor="middle" class="lbl-s">DIN</text>
-      <path class="wire" d="M460,240 H490 M550,240 H650 M600,240 V248"/><circle cx="600" cy="240" r="3.5" fill="#2e3436"/>${gnd(600, 300)}
-      <rect x="650" y="220" width="95" height="40" rx="6" fill="#fff" stroke="#2e3436"/><text x="697" y="238" text-anchor="middle" class="lbl-s">MOSFET gate</text><text x="697" y="252" text-anchor="middle" class="lbl-s">(12 V fan)</text>
-      <path class="wire" d="M410,330 V370 M410,370 H420 M490,370 H540"/><circle cx="410" cy="370" r="3.5" fill="#2e3436"/><text x="546" y="374" class="lbl-s">12 V in</text>${gnd(410, 425)}
-      <rect x="40" y="345" width="80" height="66" rx="8" fill="#f6f5f4" stroke="#9a9996"/><text x="62" y="382" class="lbl" font-weight="700">USB-C</text>
-      <text x="112" y="369" text-anchor="end" class="lbl-s">CC1</text><text x="112" y="399" text-anchor="end" class="lbl-s">CC2</text>
+      <path class="wire" d="M460,150 H480"/><rect x="480" y="132" width="80" height="36" rx="6" fill="#fff" stroke="#1d2a2f"/><text x="520" y="154" text-anchor="middle" class="lbl-s" style="font-size:11.5px">74AHCT125</text>
+      <path class="wire" d="M560,150 H575 M635,150 H650"/><rect x="650" y="130" width="95" height="40" rx="6" fill="#fffbe6" stroke="#b98000"/><text x="697" y="148" text-anchor="middle" class="lbl-s" style="font-size:11.5px">LED strip</text><text x="697" y="162" text-anchor="middle" class="lbl-s" style="font-size:11.5px">DIN</text>
+      <path class="wire" d="M460,240 H490 M550,240 H650 M600,240 V248"/><circle cx="600" cy="240" r="3.5" fill="#1d2a2f"/>${gnd(600, 300)}
+      <rect x="650" y="220" width="95" height="40" rx="6" fill="#fff" stroke="#1d2a2f"/><text x="697" y="238" text-anchor="middle" class="lbl-s" style="font-size:11.5px">MOSFET gate</text><text x="697" y="252" text-anchor="middle" class="lbl-s" style="font-size:11.5px">(12 V fan)</text>
+      <path class="wire" d="M410,330 V370 M410,370 H420 M490,370 H540"/><circle cx="410" cy="370" r="3.5" fill="#1d2a2f"/><text x="546" y="374" class="lbl-s">12 V in</text>${gnd(410, 425)}
+      <rect x="40" y="345" width="80" height="66" rx="8" fill="#f6f8f7" stroke="#8b979c"/><text x="48" y="382" class="lbl" font-weight="700" style="font-size:12px">USB-C</text>
+      <text x="114" y="369" text-anchor="end" class="lbl-s" style="font-size:11px">CC1</text><text x="114" y="399" text-anchor="end" class="lbl-s" style="font-size:11px">CC2</text>
       <path class="wire" d="M120,365 H135 M120,395 H135 M195,365 H215 M195,395 H215 M215,365 V410"/>${gnd(215, 410)}`;
     function render() {
       let s = STATIC;
       for (const [id, it] of Object.entries(ITEMS)) {
-        const done = solved.has(id), on = sel === id, col = done ? '#26a269' : on ? '#1c5fb0' : '#2e3436';
+        const done = solved.has(id), on = sel === id, col = done ? '#1b7a4b' : on ? '#174a88' : '#1d2a2f';
         const [hx, hy, hw, hh] = it.hit;
-        s += `<g class="sp-item" data-id="${id}" style="cursor:pointer">`;
-        s += `<rect x="${hx}" y="${hy}" width="${hw}" height="${hh}" rx="6" fill="${on ? '#e8f1fc' : done ? '#e7f7ef' : 'transparent'}" stroke="${on ? '#3584e4' : 'none'}"/>`;
+        s += `<g class="sp-item" data-id="${id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${it.desc}${done ? ', identified' : ''}">`;
+        s += `<rect x="${hx}" y="${hy}" width="${hw}" height="${hh}" rx="6" fill="${on ? '#e8f0f9' : done ? '#e7f7ef' : 'transparent'}" stroke="${on ? '#1f5fae' : 'none'}"/>`;
         it.d.forEach(d => { s += `<path class="part" d="${d}" stroke="${col}" stroke-width="${on ? 2.6 : 2}"/>`; });
-        it.lbl.forEach(([x, y, t]) => { s += `<text x="${x}" y="${y}" class="lbl-s" fill="${col}" font-weight="${on || done ? 700 : 400}">${t}${done ? ' ✓' : ''}</text>`; });
+        it.lbl.forEach(([x, y, t]) => { s += `<text x="${x}" y="${y}" class="lbl-s" font-size="14" fill="${col}" font-weight="${on || done ? 700 : 400}">${t}${done ? ' ✓' : ''}</text>`; });
         s += `</g>`;
       }
+      const f = document.activeElement?.closest?.('.sp-item')?.dataset.id;
       svg.innerHTML = s;
+      if (f) svg.querySelector(`.sp-item[data-id="${f}"]`)?.focus();
       $('#sp-score').textContent = `${solved.size} / ${Object.keys(ITEMS).length} done`;
       $('#sp-score').classList.toggle('all', solved.size === Object.keys(ITEMS).length);
     }
@@ -1058,7 +1211,7 @@
       qEl.innerHTML = `<b>${it.desc}.</b> ${solved.has(id) ? 'Already identified.' : 'What\'s its job?'}`;
       jobsEl.innerHTML = '';
       JOBS.forEach(([k, label]) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; if (solved.has(id)) b.disabled = k !== it.job;
         b.addEventListener('click', () => {
           fb.hidden = false;
           if (k === it.job) {
@@ -1072,7 +1225,8 @@
       render();
     }
     svg.addEventListener('click', e => { const g = e.target.closest('.sp-item'); if (g) select(g.dataset.id); });
-    render();
+    svg.addEventListener('keydown', e => { const g = e.target.closest('.sp-item'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(g.dataset.id); jobsEl.querySelector('button')?.focus(); } });
+    select('r1');
   })();
   </script>
 
@@ -1100,11 +1254,10 @@
 
 <!-- ================================================================== CH 2 -->
 <section class="chapter" id="power">
-  <span class="eyebrow">Chapter 2 · Capacitors &amp; power</span>
-  <h2>Capacitors, regulators, and keeping the lights on</h2>
+  <header class="chapter-head"><span class="kicker">Chapter 2: Capacitors &amp; power</span><h2>Capacitors, regulators, and keeping the lights on</h2><span class="time">30 min</span></header>
 
   <div class="tldr">
-    <span class="label">TL;DR</span>
+    <span class="label">In short</span>
     <ul>
       <li>A capacitor is a <b>tiny local reservoir</b>. It covers sudden current demand that long wires can't deliver fast enough.</li>
       <li>Pattern: <b>100 nF next to every IC power pin</b>, plus <b>10 µF+ per board</b>, plus <b>~1000 µF at an LED strip's input</b>.</li>
@@ -1122,8 +1275,9 @@
   <p>An ESP32 doesn't draw a steady current. When WiFi transmits, it jumps from ~80 mA to 400–500 mA in microseconds. The wire's inductance fights that jump, so the voltage at the chip <b>dips</b>. Dip low enough and the brown-out detector resets the chip.</p>
 
   <div class="widget" id="w-dec">
-    <div class="widget-head"><h4>Decoupling simulator: an ESP32 WiFi burst</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">A 3.3 V supply feeds a chip through some wire. At 20 µs the chip's current jumps (WiFi transmits). At 120 µs it drops back. <b>Try:</b> with no cap, notice the dip. Add 100 nF: better, still a reset. Add 10 µF. Then make the wire 2 m long and see which caps still cope.</p>
+    <div class="widget-head"><h4>Decoupling simulator: an ESP32 WiFi burst</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">A 3.3 V supply feeds a chip through some wire. At 20 µs the chip's current jumps (WiFi transmits). At 120 µs it drops back.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#dc-cap": "0", "#dc-len": 0.3, "#dc-i": 350}'>No cap</button><button type="button" data-try='{"#dc-cap": "0.1", "#dc-len": 0.3, "#dc-i": 350}'>100 nF only</button><button type="button" data-try='{"#dc-cap": "10", "#dc-len": 0.3, "#dc-i": 350}'>Add 10 µF</button><button type="button" data-try='{"#dc-cap": "10", "#dc-len": 2, "#dc-i": 350}'>10 µF with 2 m of wire</button></div>
     <div class="widget-body">
       <div class="widget-body two" style="padding:0">
         <div class="controls">
@@ -1138,21 +1292,21 @@
           <div class="readout"><div class="k">Steady droop (wire R)</div><div class="v" id="dc-ir">–</div></div>
         </div>
       </div>
-      <svg class="viz" id="dc-svg" viewBox="0 0 560 240" role="img" aria-label="Supply voltage at the chip over time">
-        <rect id="dc-band" y="12" height="186" fill="#3584e4" opacity=".06"/>
-        <text id="dc-band-t" y="26" class="lbl-s" fill="#1c5fb0">chip draws extra current</text>
+      <div class="scroll-x plot"><svg class="viz" id="dc-svg" viewBox="0 0 560 240" role="img" aria-label="Supply voltage at the chip over time">
+        <rect id="dc-band" y="12" height="186" fill="#1f5fae" opacity=".06"/>
+        <text id="dc-band-t" y="26" class="lbl-s" fill="#174a88">chip draws extra current</text>
         <g id="dc-axes"></g>
-        <rect id="dc-bo" x="50" width="496" fill="#e01b24" opacity=".07"/>
-        <text id="dc-bo-t" x="540" text-anchor="end" class="lbl-s" fill="#a51d2d">brown-out reset zone</text>
-        <path id="dc-trace" fill="none" stroke="#3584e4" stroke-width="2"/>
-      </svg>
+        <rect id="dc-bo" x="50" width="496" fill="#c42b2b" opacity=".07"/>
+        <text id="dc-bo-t" x="540" text-anchor="end" class="lbl-s" fill="#8a1c22">brown-out reset zone</text>
+        <path id="dc-trace" fill="none" stroke="#1f5fae" stroke-width="2"/><clipPath id="dc-lowclip"><rect id="dc-lowrect" x="0" width="560"/></clipPath><path id="dc-trace-low" fill="none" stroke="#b3262d" stroke-width="2.5" clip-path="url(#dc-lowclip)"/>
+      </svg></div>
     </div>
     <div class="verdict" id="dc-verdict"></div>
   </div>
   <script>
   (() => {
     const capSeg = $('#dc-cap'), lenIn = $('#dc-len'), iIn = $('#dc-i');
-    const box = { x: 50, y: 12, w: 496, h: 186 };
+    const box = { x: 50, y: 12, w: 484, h: 186 };
     const ESR = { 0: 0, 0.1: 0.01, 10: 0.005, 100: 0.15, 1000: 0.05 };
     function simulate(Cuf, len, Iload) {
       // Supply + wire as series L/R (L includes the dev-board regulator's slow response).
@@ -1187,14 +1341,16 @@
       const m = drawAxes($('#dc-axes'), box, [0, 200], [0, 4.2], [0, 25, 50, 75, 100, 125, 150, 175, 200], [0, 1, 2, 2.5, 3, 3.3, 4], v => v + ' µs', v => v + ' V', 'time', '');
       $('#dc-trace').setAttribute('d', pathFrom(m, r.pts.map(([t, v]) => [t, clamp(v, 0, 4.2)])));
       $('#dc-band').setAttribute('x', m.x(20)); $('#dc-band').setAttribute('width', m.x(120) - m.x(20));
-      $('#dc-band-t').setAttribute('x', m.x(22));
-      $('#dc-bo').setAttribute('y', m.y(2.5)); $('#dc-bo').setAttribute('height', m.y(0) - m.y(2.5));
+      $('#dc-band-t').setAttribute('x', m.x(70)); $('#dc-band-t').setAttribute('text-anchor', 'middle');
+      $('#dc-bo').setAttribute('y', m.y(2.5)); $('#dc-bo').setAttribute('height', m.y(0) - m.y(2.5)); $('#dc-bo').setAttribute('width', box.w);
+      $('#dc-bo-t').setAttribute('x', box.x + box.w - 6);
+      $('#dc-lowrect').setAttribute('y', m.y(2.5)); $('#dc-lowrect').setAttribute('height', m.y(0) - m.y(2.5) + 4);
+      $('#dc-trace-low').setAttribute('d', $('#dc-trace').getAttribute('d'));
       $('#dc-bo-t').setAttribute('y', m.y(2.5) + 14);
       $('#dc-min').textContent = Math.max(0, r.vmin).toFixed(2) + ' V';
       $('#dc-max').textContent = r.vmax.toFixed(2) + ' V';
       $('#dc-ir').textContent = si(r.ir, 'V');
       const bad = r.vmin < 2.5, warn = r.vmin < 3.0;
-      $('#dc-trace').setAttribute('stroke', bad ? '#e01b24' : warn ? '#e5a50a' : '#3584e4');
       const el = $('#dc-verdict');
       if (bad) verdict(el, 'bad', `<b>Brown-out: the chip resets.</b> This is the classic "ESP32 reboots when WiFi connects" bug. ${Cuf === 0 ? 'Add a 10 µF+ cap right at the chip.' : 'More capacitance or a shorter, thicker supply wire.'}`);
       else if (warn) verdict(el, 'warn', `<b>Dips to ${r.vmin.toFixed(2)} V and survives, barely.</b> Other chips on the rail may glitch. ${Cuf <= 0.1 ? '100 nF alone is too small for a burst this long. Add bulk capacitance.' : 'Shorten the wire or add more capacitance.'}`);
@@ -1203,7 +1359,7 @@
     initSeg(capSeg, update); lenIn.addEventListener('input', update); iIn.addEventListener('input', update); update();
   })();
   </script>
-  <p class="caption">This sim shows the microsecond story, where bulk caps (10 µF+) matter. The 100 nF cap's real job is the <em>nanosecond</em> story. Every time the chip's logic switches, it pulls tiny, very fast current spikes. Those are too fast to show here, and too fast for a big cap, whose size and leads make it sluggish.</p>
+  <p class="caption">This sim shows the microsecond story, where bulk caps (10 µF+) matter. The 100 nF cap's real job is the <em>nanosecond</em> story. Every time the chip's logic switches, it pulls tiny, very fast current spikes. Those are too fast to show here, and too fast for a big cap, whose size and leads make it sluggish. The spike <em>above</em> 3.3 V when the load stops is the same effect in reverse: the wire keeps pushing current the chip no longer wants.</p>
 
   <div class="grid3">
     <div class="mini-card"><h4>100 nF ceramic</h4><p class="small">At <b>every IC power pin</b>, as close as possible. Handles nanosecond spikes. 2 cm of thin wire between cap and pin makes it mostly decorative.</p></div>
@@ -1230,20 +1386,18 @@
   <p>After 1 τ the cap reaches 63 %. After 5 τ it's effectively full. Uses you've already met without knowing: the ESP32's EN pin (10 kΩ + 1 µF, so the chip starts only after power settles), button debouncing (100 kΩ + 100 nF ≈ 10 ms), and the pin capacitance that makes huge pull-ups slow.</p>
 
   <div class="widget" id="w-rc">
-    <div class="widget-head"><h4>RC charging curve</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint"><b>Try:</b> click both presets. Then: with 1 µF, which R gives a delay of about 100 ms?</p>
+    <div class="widget-head"><h4>RC charging curve</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">Your turn after the presets: with 1 µF, which R gives a delay of about 100 ms?</p>
+    <div class="try"><span>Try:</span><button type="button" id="rc-en">ESP32 EN pin</button><button type="button" id="rc-db">Button debounce</button></div>
+    
     <div class="widget-body two">
       <div class="controls">
-        <label class="ctl"><span class="row"><span>R</span><output id="rc-r-o"></output></span><input type="range" id="rc-r" min="0" max="48" step="1"></label>
+        <label class="ctl"><span class="row"><span>R</span><output id="rc-r-o"></output></span><input type="range" id="rc-r" min="0" max="48" step="1" data-e12="100,1000000"></label>
         <div class="ctl"><span class="row"><span>C</span></span>
           <div class="seg" id="rc-c"><button data-v="1e-9">1 nF</button><button data-v="1e-8">10 nF</button><button data-v="1e-7" aria-pressed="true">100 nF</button><button data-v="1e-6">1 µF</button><button data-v="1e-5">10 µF</button><button data-v="1e-4">100 µF</button></div></div>
-        <div class="btn-row">
-          <button class="btn" id="rc-en">ESP32 EN pin</button>
-          <button class="btn" id="rc-db">Button debounce</button>
-        </div>
       </div>
       <svg class="viz" viewBox="0 0 340 200" role="img" aria-label="Capacitor voltage over time"><g id="rc-axes"></g>
-        <path id="rc-curve" fill="none" stroke="#3584e4" stroke-width="2.5"/><g id="rc-marks"></g></svg>
+        <path id="rc-curve" fill="none" stroke="#1f5fae" stroke-width="2.5"/><g id="rc-marks"></g></svg>
     </div>
     <div class="readouts">
       <div class="readout"><div class="k">τ = R × C (63 %)</div><div class="v" id="rc-tau">–</div></div>
@@ -1267,7 +1421,7 @@
       const g = $('#rc-marks'); g.innerHTML = '';
       [[1, '63 %'], [5, '99 %']].forEach(([x, l]) => {
         const y = 3.3 * (1 - Math.exp(-x));
-        svgEl('circle', { cx: m.x(x), cy: m.y(y), r: 4, fill: '#fff', stroke: '#1c5fb0', 'stroke-width': 2 }, g);
+        svgEl('circle', { cx: m.x(x), cy: m.y(y), r: 4, fill: '#fff', stroke: '#174a88', 'stroke-width': 2 }, g);
         svgEl('text', { x: m.x(x) + 6, y: m.y(y) + 16, class: 'lbl-s' }, g).textContent = l;
       });
       $('#rc-note').innerHTML = note || `Raise R or C and the ramp stretches. Multiply either by 10 and it takes 10× longer.`;
@@ -1279,6 +1433,7 @@
   })();
   </script>
 
+  <p class="checkpoint">Capacitors done. Next: where your power comes from.</p>
   <h3 id="regulators">Linear regulator (LDO) vs buck converter</h3>
   <p>Both turn a higher voltage into a lower one. They do it in completely different ways.</p>
   <div class="grid2">
@@ -1287,8 +1442,9 @@
   </div>
 
   <div class="widget" id="w-reg">
-    <div class="widget-head"><h4>Where does the power go?</h4><span class="pill">Interactive</span></div>
+    <div class="widget-head"><h4>Where does the power go?</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
     <p class="widget-hint">Same job, two regulators. Blue is power delivered to your circuit. Orange is heat. The LDO temperature assumes a small SOT-223 package (~90 °C/W).</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#rg2-vin": 12, "#rg2-vout": "3.3", "#rg2-i": 300, "#rg2-type": "1.2"}'>12 V → 3.3 V at 300 mA</button><button type="button" data-try='{"#rg2-vin": 3.7, "#rg2-vout": "3.3", "#rg2-i": 200, "#rg2-type": "1.2"}'>Li-ion cell (3.7 V) → 3.3 V</button><button type="button" data-try='{"#rg2-vin": 3.7, "#rg2-vout": "3.3", "#rg2-i": 200, "#rg2-type": "0.3"}'>Same, with a modern LDO</button></div>
     <div class="widget-body two">
       <div class="controls">
         <label class="ctl"><span class="row"><span>Input voltage</span><output id="rg2-vin-o"></output></span><input type="range" id="rg2-vin" min="3" max="24" step="0.1" value="12"></label>
@@ -1312,8 +1468,8 @@
     function bar(g, y, label, useful, heat, max, note) {
       const x0 = 12, W = 316, k = W / max;
       g.innerHTML += `<text x="${x0}" y="${y - 6}" class="lbl" font-weight="700">${label}</text>
-        <rect x="${x0}" y="${y}" width="${Math.max(0, useful * k)}" height="26" fill="#3584e4" rx="3"/>
-        <rect x="${x0 + useful * k}" y="${y}" width="${Math.max(0, heat * k)}" height="26" fill="#e66100" rx="3"/>
+        <rect x="${x0}" y="${y}" width="${Math.max(0, useful * k)}" height="26" fill="#1f5fae" rx="3"/>
+        <rect x="${x0 + useful * k}" y="${y}" width="${Math.max(0, heat * k)}" height="26" fill="#cf5a0c" rx="3"/>
         <text x="${x0}" y="${y + 42}" class="lbl-s">${note}</text>`;
     }
     function update() {
@@ -1333,7 +1489,7 @@
       if (!ldoOk) verdict(el, 'bad', `<b>LDO drops out:</b> it needs ${drop} V of headroom, so it can only give ≈ ${ldoVout.toFixed(2)} V. ${drop > 1 ? 'This is why an AMS1117 makes a poor 3.3 V regulator from a Li-ion cell (4.2 → 3.0 V). Use a modern LDO.' : ''}`);
       else if (Tj > 150) verdict(el, 'bad', `<b>The LDO would hit ~${Tj > 250 ? '250+' : Tj.toFixed(0)} °C.</b> In practice it hits thermal shutdown and cycles on and off. ${si(ldoHeat, 'W')} is far too much for a SOT-223. Use a buck.`);
       else if (Tj > 100) verdict(el, 'warn', `<b>LDO runs at ~${Tj.toFixed(0)} °C.</b> Too hot to touch, close to its limit. A big copper area helps, but a buck is the real fix.`);
-      else if (Tj > 60) verdict(el, 'warn', `<b>LDO is warm (~${Tj.toFixed(0)} °C) but OK.</b> Heat = (${Vin.toFixed(1)} − ${Vout}) × ${si(I, 'A')} = ${si(ldoHeat, 'W')}.`);
+      else if (Tj > 60) verdict(el, 'ok', `<b>LDO is warm (~${Tj.toFixed(0)} °C), which is fine.</b> Heat = (${Vin.toFixed(1)} − ${Vout}) × ${si(I, 'A')} = ${si(ldoHeat, 'W')}.`);
       else verdict(el, 'ok', `<b>Either works.</b> The LDO only burns ${si(ldoHeat, 'W')}. Pick it for simplicity and low noise.`);
     }
     vin.addEventListener('input', update); iIn.addEventListener('input', update); initSeg(voutSeg, update); initSeg(typeSeg, update); update();
@@ -1349,8 +1505,9 @@
   <p>Add up worst-case current, add headroom, then check the wires can carry it. For addressable LEDs, the worst case is every pixel on full white.</p>
 
   <div class="widget" id="w-budget">
-    <div class="widget-head"><h4>WLED power budget</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">60 mA per WS2812B is a worst-case ceiling at full white. Real strips usually measure lower (often 35–50 mA). Sizing to the ceiling is safe. Measuring yours is better. <b>Try:</b> 300 LEDs, then cap brightness to 40 % and watch the PSU shrink.</p>
+    <div class="widget-head"><h4>WLED power budget</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">60 mA per WS2812B is a worst-case ceiling at full white. Real strips usually measure lower (often 35–50 mA). Sizing to the ceiling is safe. Measuring yours is better.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#bd-type": "ws2812", "#bd-n": 300, "#bd-b": 100, "#bd-mode": "1"}'>300 LEDs at full white</button><button type="button" data-try='{"#bd-b": 40}'>Cap brightness at 40 %</button><button type="button" data-try='{"#bd-type": "ws2815", "#bd-b": 100}'>Same strip at 12 V (WS2815)</button></div>
     <div class="widget-body two">
       <div class="controls">
         <div class="ctl"><span class="row"><span>LED type</span></span>
@@ -1386,28 +1543,30 @@
       const Iled = n * T.mA / 1000 * b * mode, Iesp = 1 / T.v, I = Iled + Iesp, P = I * T.v;
       const need = I * 1.2, psu = PSU[T.v].find(a => a >= need);
       const wire = WIRE.find(w => I <= w[0])[1];
-      const feeds = Math.max(1, Math.ceil(n / T.every));
+      const FEED_A = 4.5; // QuinLED-style limit per end feed
+      const feeds = Math.max(1, Math.ceil(Iled / FEED_A)), perFeed = Iled / feeds, every = Math.ceil(n / feeds);
       $('#bd-i').textContent = I.toFixed(1) + ' A'; $('#bd-p').textContent = P.toFixed(0) + ' W';
       $('#bd-psu').textContent = psu ? `${T.v} V ${psu} A` : `${T.v} V, ${Math.ceil(need)} A+ (split)`;
       $('#bd-wire').textContent = wire;
       // strip drawing
       const g = $('#bd-g'), x0 = 30, x1 = 320, y = 92; let s = '';
-      s += `<rect x="${x0}" y="${y - 7}" width="${x1 - x0}" height="14" rx="3" fill="#f6f5f4" stroke="#d4d4d4"/>`;
+      s += `<rect x="${x0}" y="${y - 7}" width="${x1 - x0}" height="14" rx="3" fill="#f6f8f7" stroke="#cdd8d4"/>`;
       const shown = Math.min(n, 48);
       for (let k = 0; k < shown; k++) { const x = x0 + 4 + k * (x1 - x0 - 8) / shown; s += `<rect x="${x}" y="${y - 4}" width="${Math.max(2, (x1 - x0 - 8) / shown - 2)}" height="8" rx="1" fill="#f5c211" opacity="${0.35 + 0.65 * b}"/>`; }
       for (let f = 0; f <= feeds; f++) {
         const x = x0 + f * (x1 - x0) / feeds;
-        s += `<path d="M${x},${y - 40} V${y - 10}" stroke="#e01b24" stroke-width="2"/><path d="M${x - 5},${y - 16} L${x},${y - 9} L${x + 5},${y - 16}" fill="none" stroke="#e01b24" stroke-width="2"/>`;
+        s += `<path d="M${x},${y - 40} V${y - 10}" stroke="#c42b2b" stroke-width="2"/><path d="M${x - 5},${y - 16} L${x},${y - 9} L${x + 5},${y - 16}" fill="none" stroke="#c42b2b" stroke-width="2"/>`;
       }
       s += `<text x="${x0}" y="22" class="lbl" font-weight="700">${n} × ${T.name}</text>`;
-      s += `<text x="${x0}" y="40" class="lbl-s">Red arrows: feed + and GND here (${feeds + 1} points, ~every ${T.every} LEDs)</text>`;
-      s += `<text x="${x0}" y="128" class="lbl-s">Per segment: ≈ ${(Iled / feeds).toFixed(1)} A. Each feed wire carries its share.</text>`;
+      s += `<text x="${x0}" y="40" class="lbl-s">Arrows: feed + and GND (${feeds + 1} points, ~every ${every} LEDs)</text>`;
+      s += `<text x="${x0}" y="128" class="lbl-s">≈ ${perFeed.toFixed(1)} A per segment (keeps each feed under ~${FEED_A} A)</text>`;
       g.innerHTML = s;
       const abl = Math.round((psu || need) * 1000 * 0.85 / 100) * 100;
       const el = $('#bd-verdict');
       const fuse = [1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30].find(f => f >= I * 1.25);
       let html = `<b>Buy a ${$('#bd-psu').textContent} supply</b> (worst case ${I.toFixed(1)} A + 20 % headroom). In WLED, set <b>LED Preferences → max current ≈ ${abl} mA</b> so the auto brightness limiter keeps you under it.`;
       html += fuse ? ` Put a <b>${fuse} A fuse</b> between PSU and strip.` : ' At this size, split into separate fused supplies.';
+      if (feeds > 1) html += ` Feed + and GND at <b>${feeds + 1} points</b>, roughly every ${every} LEDs, and fuse each feed.`;
       verdict(el, I > 20 ? 'warn' : 'ok', (I > 20 ? '<b>Big install.</b> Split into several supplies or zones, each with its own fuse and a shared ground. ' : '') + html);
     }
     initSeg(typeSeg, update); initSeg(modeSeg, update); nIn.addEventListener('input', update); bIn.addEventListener('input', update); update();
@@ -1418,7 +1577,7 @@
     <p>The strip's copper traces are thin. At 5 V, a long run at full white loses enough voltage that the far end turns yellow or red (the blue LEDs need the most voltage and fade first). Feed + <b>and GND</b> at several points. 12 V strips suffer less: the same power needs less than half the current (5 ÷ 12), and the same voltage drop is a smaller share of 12 V.</p>
     <p>Fuse each feed, and use wire rated above its fuse. QuinLED's rule of thumb: an end feed carries up to ~4–5 A, a mid-strip feed (current flows both ways) up to ~8–10 A.</p>
   </div>
-  <div class="callout bench">
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
     <ol>
       <li>Power a short section (≤ 30 LEDs) from your bench supply, driven by your WLED controller set to white. (A strip with power but no data stays dark.) Read the current at full white, then at 50 %. Divide by the LED count to get <em>your</em> per-LED number.</li>
@@ -1428,46 +1587,46 @@
 
   <h3 id="wiring">Putting it together: a WLED build, wired right</h3>
   <p>This is the reference layout most good WLED builds converge on. Every part on it is something from this chapter or the last.</p>
-  <svg class="viz" viewBox="0 0 760 330" role="img" aria-label="Reference wiring for an ESP32 WLED controller">
-    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5e5c64"/></marker></defs>
-    <!-- PSU -->
-    <rect x="20" y="110" width="120" height="110" rx="10" fill="#f6f5f4" stroke="#9a9996"/>
-    <text x="80" y="150" text-anchor="middle" class="lbl-b">PSU</text><text x="80" y="170" text-anchor="middle" class="lbl-s">5 V, sized from</text><text x="80" y="184" text-anchor="middle" class="lbl-s">the budget</text>
-    <!-- fuse -->
-    <rect x="165" y="118" width="40" height="16" rx="8" fill="#fff" stroke="#2e3436"/><text x="185" y="150" text-anchor="middle" class="lbl-s">fuse</text>
-    <!-- thick power rails -->
-    <path d="M140,126 H165 M205,126 H560" stroke="#e01b24" stroke-width="6" fill="none"/>
-    <path d="M140,205 H560" stroke="#2e3436" stroke-width="6" fill="none"/>
-    <text x="300" y="118" class="lbl-s" fill="#a51d2d">thick 5 V straight to the strip</text>
-    <text x="300" y="222" class="lbl-s">thick GND straight back (same gauge!)</text>
-    <!-- big cap -->
-    <path d="M480,126 V150 M480,180 V205" class="wire"/><path d="M466,150 H494 M466,162 q14,-8 28,0" class="part"/><path d="M480,162 V180" class="wire"/>
-    <text x="500" y="164" class="lbl-s">1000 µF</text><text x="500" y="178" class="lbl-s">≥ 10 V</text>
-    <!-- strip -->
-    <rect x="560" y="100" width="180" height="125" rx="10" fill="#fffbe6" stroke="#e5a50a"/>
-    <text x="650" y="140" text-anchor="middle" class="lbl-b">LED strip</text><text x="650" y="160" text-anchor="middle" class="lbl-s">5V · DIN · GND</text>
-    <text x="650" y="190" text-anchor="middle" class="lbl-s">+ inject at far end</text>
-    <!-- ESP32 -->
-    <rect x="200" y="20" width="110" height="60" rx="8" fill="#e8f1fc" stroke="#3584e4"/><text x="255" y="47" text-anchor="middle" class="lbl-b">ESP32</text><text x="255" y="65" text-anchor="middle" class="lbl-s">dev board</text>
-    <path d="M230,80 V126" stroke="#e01b24" stroke-width="2"/><text x="236" y="104" class="lbl-s">5V/VIN</text>
-    <path d="M222,80 V95 H160 V205" stroke="#2e3436" stroke-width="2" fill="none"/><text x="164" y="160" class="lbl-s">GND</text>
-    <!-- level shifter -->
-    <rect x="360" y="30" width="110" height="44" rx="8" fill="#fff" stroke="#2e3436"/><text x="415" y="50" text-anchor="middle" class="lbl">74AHCT125</text><text x="415" y="66" text-anchor="middle" class="lbl-s">3.3 → 5 V</text>
-    <path d="M310,52 H360" class="wire" marker-end="url(#arr)"/><text x="335" y="44" text-anchor="middle" class="lbl-s">GPIO</text>
-    <path d="M470,52 H492" class="wire"/>
-    <path class="part" d="M492,52 h6 l4,-7 l8,14 l8,-14 l8,14 l8,-14 l8,14 l4,-7 h6"/>
-    <text x="520" y="36" text-anchor="middle" class="lbl-s">330 Ω</text>
-    <path d="M552,52 H600 V100" class="wire" marker-end="url(#arr)"/><text x="606" y="80" class="lbl-s">DIN</text>
-    <!-- notes -->
-    <circle cx="185" cy="170" r="11" fill="#3584e4"/><text x="185" y="174" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">1</text>
-    <circle cx="450" cy="165" r="11" fill="#3584e4"/><text x="450" y="169" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">2</text>
-    <circle cx="140" cy="240" r="11" fill="#3584e4"/><text x="140" y="244" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">3</text>
-    <circle cx="415" cy="95" r="11" fill="#3584e4"/><text x="415" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">4</text>
-    <circle cx="520" cy="80" r="11" fill="#3584e4"/><text x="520" y="84" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">5</text>
-    <text x="20" y="285" class="lbl-s">1 Fuse protects the wire.  2 Bulk cap at the strip input absorbs surges.  3 One shared ground for PSU, ESP32 and strip.</text>
-    <text x="20" y="303" class="lbl-s">4 Level shifter makes a proper 5 V data signal (Chapter 3).  5 Series resistor damps ringing, near the shifter.</text>
-    <text x="20" y="321" class="lbl-s">Strip current never flows through the ESP32 board. The ESP32 taps 5 V and GND from the rails with thin wires.</text>
-  </svg>
+  <div class="legend"><span><i style="border-color:#c42b2b"></i>+5 V</span><span><i style="border-color:#1d2a2f"></i>GND</span><span><i style="border-color:#1f5fae"></i>data signal</span></div>
+  <div class="scroll-x"><svg class="viz schematic" viewBox="0 0 820 330" role="img" aria-label="Reference wiring for an ESP32 WLED controller: PSU, fuse, bulk capacitor, ESP32, 74AHCT125 level shifter with its own decoupling capacitor, 330 ohm data resistor, LED strip">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fae"/></marker></defs>
+    <rect x="20" y="140" width="120" height="160" rx="10" fill="#fff" stroke="#8b979c"/>
+    <text x="80" y="214" text-anchor="middle" class="lbl-b">PSU</text><text x="80" y="234" text-anchor="middle" class="lbl-s">5 V, sized</text><text x="80" y="249" text-anchor="middle" class="lbl-s">from the budget</text>
+    <path d="M140,170 H170 M210,170 H690" stroke="#c42b2b" stroke-width="6" fill="none"/>
+    <path d="M140,280 H690" stroke="#1d2a2f" stroke-width="6" fill="none"/>
+    <rect x="170" y="162" width="40" height="16" rx="8" fill="#fff" stroke="#1d2a2f" stroke-width="2"/><text x="190" y="198" text-anchor="middle" class="lbl-s">fuse</text>
+    <path d="M280,100 V170" stroke="#c42b2b" stroke-width="2"/><path d="M340,100 V280" stroke="#1d2a2f" stroke-width="2"/>
+    <rect x="250" y="30" width="120" height="70" rx="8" fill="#e8f0f9" stroke="#1f5fae"/><text x="310" y="62" text-anchor="middle" class="lbl-b">ESP32</text><text x="310" y="80" text-anchor="middle" class="lbl-s">dev board</text>
+    <text x="276" y="128" text-anchor="end" class="lbl-s">5V/VIN</text><text x="346" y="128" class="lbl-s">GND</text>
+    <path d="M370,65 H428" stroke="#1f5fae" stroke-width="2" marker-end="url(#arr)"/><text x="398" y="57" text-anchor="middle" class="lbl-s">GPIO</text>
+    <rect x="430" y="30" width="110" height="70" rx="8" fill="#fff" stroke="#1d2a2f"/><text x="485" y="60" text-anchor="middle" class="lbl">74AHCT125</text><text x="485" y="78" text-anchor="middle" class="lbl-s">3.3 → 5 V</text>
+    <path d="M450,100 V170" stroke="#c42b2b" stroke-width="2"/><path d="M520,100 V280" stroke="#1d2a2f" stroke-width="2"/>
+    <path d="M450,128 H479 M491,128 H520" class="wire"/><path d="M479,118 V138 M491,118 V138" class="part"/>
+    <path d="M540,65 H560" stroke="#1f5fae" stroke-width="2"/><path d="M560,65 h6 l4,-7 l8,14 l8,-14 l8,14 l8,-14 l8,14 l4,-7 h6" fill="none" stroke="#1f5fae" stroke-width="2"/>
+    <path d="M620,65 H655 V225 H688" fill="none" stroke="#1f5fae" stroke-width="2" marker-end="url(#arr)"/>
+    <path d="M570,170 V210 M570,224 V280" class="wire"/><path d="M556,210 H584 M556,226 q14,-8 28,0" class="part"/>
+    <text x="590" y="214" class="lbl-s">1000 µF</text><text x="590" y="229" class="lbl-s">≥ 10 V</text>
+    <rect x="690" y="140" width="110" height="160" rx="10" fill="#fffbe6" stroke="#b98000"/>
+    <text x="745" y="160" text-anchor="middle" class="lbl-b">LED strip</text>
+    <text x="700" y="174" class="lbl-s">5V</text><text x="700" y="229" class="lbl-s">DIN</text><text x="700" y="284" class="lbl-s">GND</text>
+    <g font-family="DIN Alternate, Bahnschrift, system-ui" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">
+      <circle cx="190" cy="142" r="11" fill="#1d2a2f"/><text x="190" y="146">1</text>
+      <circle cx="548" cy="248" r="11" fill="#1d2a2f"/><text x="548" y="252">2</text>
+      <circle cx="340" cy="304" r="11" fill="#1d2a2f"/><text x="340" y="308">3</text>
+      <circle cx="540" cy="30" r="11" fill="#1d2a2f"/><text x="540" y="34">4</text>
+      <circle cx="485" cy="152" r="11" fill="#1d2a2f"/><text x="485" y="156">5</text>
+      <circle cx="590" cy="38" r="11" fill="#1d2a2f"/><text x="590" y="42">6</text>
+    </g>
+  </svg></div>
+  <ol class="small">
+    <li><b>Fuse</b> right at the PSU protects the wire.</li>
+    <li><b>Bulk cap</b> at the strip input absorbs surges.</li>
+    <li><b>One shared ground</b> for PSU, ESP32, shifter and strip.</li>
+    <li><b>Level shifter</b> makes a proper 5 V data signal (<a href="#levels">Chapter 3</a>). Tie its unused enable pins (OE) to GND.</li>
+    <li><b>100 nF across the shifter's power pins</b>, as close as possible. Every IC gets one.</li>
+    <li><b>330 Ω data resistor</b> right after the shifter damps ringing.</li>
+  </ol>
+  <p class="small muted">Thick lines carry the strip's current straight from the PSU. The ESP32 and shifter tap 5 V and GND with thin wires.</p>
   <div class="callout danger">
     <span class="label">Don't route strip current through the ESP32 board</span>
     <p>Dev boards have thin traces and a small self-resetting fuse (polyfuse) or diode on the 5 V pin. Several amps through them will cook something. Run the strip's power straight from the PSU. The ESP32 just taps in.</p>
@@ -1501,11 +1660,10 @@
 
 <!-- ================================================================== CH 3 -->
 <section class="chapter" id="transistors">
-  <span class="eyebrow">Chapter 3 · Transistors &amp; MOSFETs</span>
-  <h2>Switching real loads with a 3.3 V pin</h2>
+  <header class="chapter-head"><span class="kicker">Chapter 3: Transistors &amp; MOSFETs</span><h2>Switching real loads with a 3.3 V pin</h2><span class="time">25 min</span></header>
 
   <div class="tldr">
-    <span class="label">TL;DR</span>
+    <span class="label">In short</span>
     <ul>
       <li>A GPIO gives ~20 mA at 3.3 V. A transistor lets that tiny signal switch amps at 12 V or more.</li>
       <li>For an N-MOSFET, <b>V<sub>GS(th)</sub> is where it barely turns on</b>, not where it's fully on. Choose by <b>R<sub>DS(on)</sub> at your actual gate voltage</b>.</li>
@@ -1525,8 +1683,9 @@
   </ul>
 
   <div class="widget" id="w-fet">
-    <div class="widget-head"><h4>MOSFET picker: will it cook?</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">Pick a part class, the gate voltage you can actually give it, and the load current. Values are typical for each class. Temperatures assume no heatsink. <b>Try:</b> IRF540N at 3.3 V and 3 A. Then give it 10 V. Then untick the pull-down.</p>
+    <div class="widget-head"><h4>MOSFET picker: will it cook?</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">Pick a part class, the gate voltage you can actually give it, and the load current. Values are typical for each class. Temperatures assume no heatsink.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#fet-part": "irf540n", "#fet-vgs": "3.3", "#fet-i": 3, "#fet-pd": true}'>IRF540N, 3.3 V gate, 3 A</button><button type="button" data-try='{"#fet-part": "irf540n", "#fet-vgs": "10", "#fet-i": 3}'>Same part, 10 V gate</button><button type="button" data-try='{"#fet-part": "ao3400", "#fet-vgs": "3.3", "#fet-i": 6}'>AO3400 at 6 A</button><button type="button" data-try='{"#fet-pd": false}'>Remove the pull-down</button></div>
     <div class="widget-body two">
       <div class="controls">
         <div class="ctl"><span class="row"><span>MOSFET</span></span>
@@ -1570,10 +1729,10 @@
       const R = P.rds[vgs], heat = I * I * R, Tj = 25 + heat * P.theta;
       $('#fet-state').innerHTML = P.st[vgs]; $('#fet-r').textContent = si(R, 'Ω');
       $('#fet-p').textContent = si(heat, 'W'); $('#fet-t').textContent = Tj > 300 ? '> 300 °C' : Tj.toFixed(0) + ' °C';
-      const col = Tj > P.tmax ? '#e01b24' : Tj > 100 ? '#e66100' : Tj > 70 ? '#e5a50a' : '#2e3436';
+      const col = Tj > P.tmax ? '#c42b2b' : Tj > 100 ? '#cf5a0c' : Tj > 70 ? '#b98000' : '#1d2a2f';
       // schematic
       let s = `<text x="150" y="20" class="lbl">+12 V</text><path class="wire" d="M170,26 V40"/>
-        <rect x="140" y="40" width="60" height="40" rx="5" fill="#fffbe6" stroke="#e5a50a"/><text x="170" y="58" text-anchor="middle" class="lbl-s">load</text><text x="170" y="72" text-anchor="middle" class="lbl-s">${I.toFixed(1)} A</text>
+        <rect x="140" y="40" width="60" height="40" rx="5" fill="#fffbe6" stroke="#b98000"/><text x="170" y="58" text-anchor="middle" class="lbl-s">load</text><text x="170" y="72" text-anchor="middle" class="lbl-s">${I.toFixed(1)} A</text>
         <path class="wire" d="M170,80 V118"/><text x="178" y="104" class="lbl-s">drain</text>
         <path stroke="${col}" stroke-width="2.5" fill="none" d="M170,118 H160 M160,112 V124 M160,132 V144 M160,152 V164 M170,158 H160 M160,138 H170 V200"/>
         <path d="M152,116 V166" stroke="${col}" stroke-width="2.5"/>
@@ -1586,16 +1745,16 @@
       s += `<path class="wire" d="M152,158 H120"/>`;
       if (rg.checked) s += `<path class="part" d="M120,158 h-6 l-4,-7 l-8,14 l-8,-14 l-8,14 l-4,-7 h-6"/><text x="97" y="145" text-anchor="middle" class="lbl-s">100 Ω</text>`;
       else s += `<path class="wire" d="M120,158 H76"/>`;
-      s += `<path class="wire" d="M76,158 H58"/><rect x="8" y="144" width="50" height="28" rx="6" fill="#e8f1fc" stroke="#3584e4"/><text x="33" y="162" text-anchor="middle" class="lbl-s">GPIO</text>`;
-      s += `<circle cx="132" cy="158" r="3" fill="#2e3436"/>`;
+      s += `<path class="wire" d="M76,158 H58"/><rect x="8" y="144" width="50" height="28" rx="6" fill="#e8f0f9" stroke="#1f5fae"/><text x="33" y="162" text-anchor="middle" class="lbl-s">GPIO</text>`;
+      s += `<circle cx="132" cy="158" r="3" fill="#1d2a2f"/>`;
       if (pd.checked) s += `<path class="wire" d="M132,158 V170"/><path class="part" d="${zig(132, 170, 222)}"/><text x="102" y="200" text-anchor="end" class="lbl-s">10 kΩ</text>${gnd(132, 222)}`;
-      else s += `<text x="132" y="190" text-anchor="middle" class="lbl-s" fill="#a51d2d">no pull-down</text>`;
+      else s += `<text x="132" y="190" text-anchor="middle" class="lbl-s" fill="#8a1c22">no pull-down</text>`;
       s += `<text x="8" y="132" class="lbl-s">${vgs} V</text>`;
       $('#fet-g').innerHTML = s;
       const el = $('#fet-verdict'); let html, kind;
       if (Tj > P.tmax) { kind = 'bad'; html = `<b>It cooks: ~${Tj > 300 ? '300+' : Tj.toFixed(0)} °C.</b> ${si(heat, 'W')} of heat in a ${P.pkg}. ${R > 0.3 ? 'The gate voltage is too low for this part, so it\'s a resistor, not a switch.' : 'Even fully on, this current is too much for the package. Use a bigger part, a heatsink, or two in parallel.'}`; }
       else if (Tj > 100) { kind = 'warn'; html = `<b>Hot (~${Tj.toFixed(0)} °C).</b> It survives, but it'll burn a finger and age fast. Add copper area or a heatsink, or pick a lower-R<sub>DS(on)</sub> part.`; }
-      else if (Tj > 60) { kind = 'warn'; html = `<b>Warm (~${Tj.toFixed(0)} °C), acceptable.</b> ${P.note}`; }
+      else if (Tj > 60 && R <= 0.1) { kind = 'ok'; html = `<b>Warm (~${Tj.toFixed(0)} °C), which is fine.</b> ${P.note}`; }
       else if (R > 0.1) { kind = 'warn'; html = `<b>Cool, but only because the current is small.</b> This part is <em>not</em> fully on at ${vgs} V. Raise the current and it heats fast. ${P.note}`; }
       else { kind = 'ok'; html = `<b>Cool and fully on.</b> Only ${si(heat, 'W')} of heat. ${P.note}`; }
       if (!pd.checked) html += ` <br><b>No pull-down:</b> while the ESP32 boots or flashes, its pin floats and so does the gate. The load can flicker or switch on at power-up.`;
@@ -1621,8 +1780,9 @@
   <div class="formula">R<sub>base</sub> = (V<sub>GPIO</sub> − 0.7 V) ÷ I<sub>base</sub> &nbsp;&nbsp; with I<sub>base</sub> ≈ I<sub>load</sub> ÷ β × 3–5</div>
   <p><b>Worked example:</b> 100 mA load, β = 100, overdrive ×4. I<sub>base</sub> = 100 mA ÷ 100 × 4 = 4 mA. R = (3.3 − 0.7) ÷ 0.004 = 650 Ω, so use 560 Ω.</p>
   <div class="widget" id="w-bjt">
-    <div class="widget-head"><h4>Base resistor calculator</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint"><b>Try:</b> reproduce the worked example. Then push the load to 400 mA and read the verdict.</p>
+    <div class="widget-head"><h4>Base resistor calculator</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#bj-ic": 100, "#bj-b": 100, "#bj-k": 4}'>Worked example: 100 mA</button><button type="button" data-try='{"#bj-ic": 400, "#bj-b": 100, "#bj-k": 4}'>Push to 400 mA</button><button type="button" data-try='{"#bj-ic": 100, "#bj-b": 100, "#bj-k": 1}'>No overdrive</button></div>
+    
     <div class="widget-body two">
       <div class="controls">
         <label class="ctl"><span class="row"><span>Load current (collector)</span><output id="bj-ic-o"></output></span><input type="range" id="bj-ic" min="5" max="600" step="5" value="100"></label>
@@ -1670,19 +1830,20 @@
   <p>A diode across the coil, <b>stripe (cathode) to the + side</b>, gives that current a harmless loop to fade out in. It does nothing during normal operation, because it's reverse-biased.</p>
 
   <div class="widget" id="w-fly">
-    <div class="widget-head"><h4>Switch off a relay coil</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">A 5 V relay coil (~70 mA) switched by an AO3400-class MOSFET. <b>Try:</b> hit the switch without the diode, then tick it and switch again. Red is the voltage on the MOSFET's drain. Grey is the coil current.</p>
+    <div class="widget-head"><h4>Switch off a relay coil</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">A 5 V relay coil (~70 mA) switched by an AO3400-class MOSFET. Blue is the voltage on the MOSFET's drain. Orange is the coil current.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#fly-d": false, "@click": "#fly-go"}'>Switch off, no diode</button><button type="button" data-try='{"#fly-d": true, "@click": "#fly-go"}'>Switch off, with diode</button></div>
     <div class="widget-body">
       <div class="btn-row">
         <label class="check"><input type="checkbox" id="fly-d"> Flyback diode across the coil</label>
         <button class="btn suggested" id="fly-go">Switch off</button>
       </div>
-      <svg class="viz" viewBox="0 0 560 230" role="img" aria-label="Drain voltage and coil current after switch-off">
+      <div class="scroll-x plot"><svg class="viz" viewBox="0 0 560 230" role="img" aria-label="Drain voltage and coil current after switch-off">
         <defs><clipPath id="fly-clip"><rect id="fly-cliprect" x="50" y="10" width="0" height="180"/></clipPath></defs>
         <g id="fly-axes"></g>
-        <g clip-path="url(#fly-clip)"><path id="fly-i" fill="none" stroke="#9a9996" stroke-width="2"/><path id="fly-v" fill="none" stroke="#e01b24" stroke-width="2.5"/></g>
-        <text id="fly-note" class="lbl-s" fill="#a51d2d"></text>
-      </svg>
+        <g clip-path="url(#fly-clip)"><path id="fly-i" fill="none" stroke="#cf5a0c" stroke-width="2"/><path id="fly-v" fill="none" stroke="#1f5fae" stroke-width="2.5"/></g>
+        <text id="fly-note" class="lbl-s" fill="#8a1c22"></text>
+      </svg></div>
     </div>
     <div class="verdict" id="fly-verdict"></div>
   </div>
@@ -1719,6 +1880,7 @@
       else note.textContent = '';
     }
     function go() {
+      if (REDUCED) { draw(1); explain(); return; }
       const t0 = performance.now(); cancelAnimationFrame(anim);
       const step = now => { const r = clamp((now - t0) / 1200, 0, 1); draw(0.143 + 0.857 * r); if (r < 1) anim = requestAnimationFrame(step); else explain(); };
       anim = requestAnimationFrame(step);
@@ -1738,6 +1900,7 @@
     <p><b>Needs one:</b> relays, DC motors, solenoids, pumps, fans you switch yourself, door locks. <b>Doesn't:</b> LEDs, LED strips, resistive heaters. Most relay <em>modules</em> already include the diode and a transistor. Bare relays don't.</p>
   </div>
 
+  <p class="checkpoint">You can now switch any DC load. Last up: logic levels.</p>
   <h3 id="levels">Logic levels: why WS2812B and ESP32 don't quite agree</h3>
   <p>A digital input doesn't read "above or below half". It has two thresholds. Above <b>V<sub>IH</sub></b> is guaranteed HIGH. Below <b>V<sub>IL</sub></b> is guaranteed LOW. In between, the chip may read either. Your signal must clear the right threshold with margin.</p>
   <p>The original WS2812B datasheet says V<sub>IH</sub> = <b>0.7 × V<sub>DD</sub></b>. At 5 V that's <b>3.5 V</b>. An ESP32 pin outputs at most 3.3 V, and less under load. That's under spec. It often works on the desk, because real thresholds are usually lower than the guarantee. Then it fails on a hot day, with a longer wire, or a slightly higher supply.</p>
@@ -1745,8 +1908,9 @@
   <p>The usual fix is a <b>74AHCT125</b>. The <b>"T"</b> means it has TTL-style input thresholds: anything above 2.0 V counts as HIGH, even though it runs from 5 V. So it reads 3.3 V happily and outputs a full 5 V.</p>
 
   <div class="widget" id="w-lvl">
-    <div class="widget-head"><h4>Logic level checker</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">The bar shows how the receiving chip reads a voltage. The marker is the HIGH level your signal actually reaches. <b>Try:</b> in direct mode, drag the strip supply down to 4.5 V and up to 5.5 V. Then switch to the 74AHCT125.</p>
+    <div class="widget-head"><h4>Logic level checker</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">The bar shows how the receiving chip reads a voltage. The marker is the HIGH level your signal actually reaches.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#lv-mode": "direct", "#lv-vdd": 5.5, "#lv-voh": 3.2}'>Direct, 5.5 V strip</button><button type="button" data-try='{"#lv-mode": "direct", "#lv-vdd": 4.5, "#lv-voh": 3.2}'>Direct, 4.5 V strip</button><button type="button" data-try='{"#lv-mode": "ahct", "#lv-vdd": 5, "#lv-voh": 3.2}'>Add a 74AHCT125</button></div>
     <div class="widget-body two">
       <div class="controls">
         <div class="ctl"><span class="row"><span>How you connect it</span></span>
@@ -1754,7 +1918,7 @@
         <label class="ctl"><span class="row"><span>Strip supply (V<sub>DD</sub>)</span><output id="lv-vdd-o"></output></span><input type="range" id="lv-vdd" min="4.5" max="5.5" step="0.05" value="5"></label>
         <label class="ctl"><span class="row"><span>ESP32 HIGH output</span><output id="lv-voh-o"></output></span><input type="range" id="lv-voh" min="2.8" max="3.3" step="0.05" value="3.2"></label>
       </div>
-      <svg class="viz" viewBox="0 0 340 200" role="img" aria-label="Input threshold bands with signal marker"><g id="lv-g"></g></svg>
+      <svg class="viz" viewBox="0 0 340 240" role="img" aria-label="Input threshold bands with signal marker"><g id="lv-g"></g></svg>
     </div>
     <div class="verdict" id="lv-verdict"></div>
   </div>
@@ -1764,17 +1928,18 @@
     function row(y, title, vil, vih, top, sig, sigLabel) {
       const x0 = 14, W = 312, k = W / 5.6, X = v => x0 + v * k;
       const ok = sig >= vih, margin = sig - vih;
-      let s = `<text x="${x0}" y="${y - 8}" class="lbl" font-weight="700">${title}</text>`;
-      s += `<rect x="${X(0)}" y="${y}" width="${X(vil) - X(0)}" height="26" fill="#deddda"/>`;
-      s += `<rect x="${X(vil)}" y="${y}" width="${X(vih) - X(vil)}" height="26" fill="#fdf5e1" stroke="#efd48a"/>`;
-      s += `<rect x="${X(vih)}" y="${y}" width="${X(top) - X(vih)}" height="26" fill="#e8f1fc" stroke="#bcd6f5"/>`;
+      const c = ok ? (margin > 0.4 ? '#1b7a4b' : '#8a5d00') : '#b3262d';
+      let s = `<text x="${x0}" y="${y - 22}" class="lbl" font-weight="700">${title}</text>`;
+      s += `<rect x="${X(0)}" y="${y}" width="${X(vil) - X(0)}" height="26" fill="#e3eae7"/>`;
+      s += `<rect x="${X(vil)}" y="${y}" width="${X(vih) - X(vil)}" height="26" fill="#fcf2d6"/>`;
+      s += `<rect x="${X(vih)}" y="${y}" width="${X(top) - X(vih)}" height="26" fill="#e8f0f9"/>`;
       s += `<text x="${(X(0) + X(vil)) / 2}" y="${y + 17}" text-anchor="middle" class="lbl-s">LOW</text>`;
-      s += `<text x="${(X(vil) + X(vih)) / 2}" y="${y + 17}" text-anchor="middle" class="lbl-s" fill="#8a6100">${X(vih) - X(vil) > 60 ? 'undefined' : '?'}</text>`;
-      s += `<text x="${(X(vih) + X(top)) / 2}" y="${y + 17}" text-anchor="middle" class="lbl-s" fill="#1c5fb0">HIGH</text>`;
-      s += `<text x="${X(vih)}" y="${y + 40}" text-anchor="middle" class="lbl-s">${vih.toFixed(2)} V</text>`;
-      const c = ok ? (margin > 0.4 ? '#2ec27e' : '#e5a50a') : '#e01b24';
-      s += `<path d="M${X(sig)},${y - 4} V${y + 30}" stroke="${c}" stroke-width="3"/><path d="M${X(sig) - 6},${y - 10} L${X(sig) + 6},${y - 10} L${X(sig)},${y - 2} z" fill="${c}"/>`;
-      s += `<text x="${Math.min(X(sig) + 8, 320)}" y="${y - 10}" class="lbl-s" fill="${c}" text-anchor="${X(sig) > 250 ? 'end' : 'start'}">${sigLabel} ${sig.toFixed(2)} V</text>`;
+      s += `<text x="${(X(vil) + X(vih)) / 2}" y="${y + 17}" text-anchor="middle" class="lbl-s" fill="#6e4d00">${X(vih) - X(vil) > 60 ? 'undefined' : '?'}</text>`;
+      s += `<text x="${(X(vih) + X(top)) / 2}" y="${y + 17}" text-anchor="middle" class="lbl-s" fill="#174a88">HIGH</text>`;
+      s += `<path d="M${X(sig)},${y - 2} V${y + 30}" stroke="${c}" stroke-width="3"/><path d="M${X(sig) - 6},${y - 12} L${X(sig) + 6},${y - 12} L${X(sig)},${y - 3} z" fill="${c}"/>`;
+      const diff = Math.abs(margin).toFixed(2);
+      s += `<text x="${x0}" y="${y + 46}" class="lbl-s" fill="${c}">HIGH needs ≥ ${vih.toFixed(2)} V.</text>`;
+      s += `<text x="${x0}" y="${y + 62}" class="lbl-s" fill="${c}" font-weight="700">${sigLabel} gives ${sig.toFixed(2)} V: ${ok ? diff + ' V to spare' : diff + ' V short'}.</text>`;
       return { s, ok, margin };
     }
     function update() {
@@ -1782,19 +1947,19 @@
       $('#lv-vdd-o').textContent = VDD.toFixed(2) + ' V'; $('#lv-voh-o').textContent = VOH.toFixed(2) + ' V';
       let s = '', res, kind, html;
       if (mode === 'direct') {
-        const r = row(40, 'WS2812B input (V_IH = 0.7 × V_DD)', 0.3 * VDD, 0.7 * VDD, VDD, VOH, 'ESP32');
+        const r = row(50, 'WS2812B input (HIGH ≥ 0.7 × supply)', 0.3 * VDD, 0.7 * VDD, VDD, VOH, 'The ESP32');
         s = r.s; res = r;
-        s += `<text x="14" y="130" class="lbl-s">Below the line = relying on luck, not the datasheet.</text>`;
+        s += `<text x="14" y="150" class="lbl-s">Short of the line = relying on luck, not the datasheet.</text>`;
       } else if (mode === 'ahct') {
-        const a = row(40, '74AHCT125 input (TTL levels: V_IH = 2.0 V)', 0.8, 2.0, VDD, VOH, 'ESP32');
-        const b = row(130, 'WS2812B input', 0.3 * VDD, 0.7 * VDD, VDD, VDD, 'AHCT out');
+        const a = row(50, '74AHCT125 input (HIGH ≥ 2.0 V)', 0.8, 2.0, VDD, VOH, 'The ESP32');
+        const b = row(165, 'WS2812B input, fed by the shifter', 0.3 * VDD, 0.7 * VDD, VDD, VDD, 'The shifter');
         s = a.s + b.s; res = { ok: a.ok && b.ok, margin: Math.min(a.margin, b.margin) };
       } else {
         const vdd1 = VDD - 0.7;
-        const r = row(40, 'First pixel fed from V_DD − 0.7 V (diode)', 0.3 * vdd1, 0.7 * vdd1, vdd1, VOH, 'ESP32');
+        const r = row(50, 'First pixel on supply − 0.7 V (diode)', 0.3 * vdd1, 0.7 * vdd1, vdd1, VOH, 'The ESP32');
         s = r.s; res = r;
-        s += `<text x="14" y="130" class="lbl-s">First pixel runs at ${vdd1.toFixed(2)} V, so its threshold drops to ${(0.7 * vdd1).toFixed(2)} V.</text>`;
-        s += `<text x="14" y="146" class="lbl-s">It regenerates a full-swing signal for the rest of the strip.</text>`;
+        s += `<text x="14" y="150" class="lbl-s">The first pixel runs at ${vdd1.toFixed(2)} V, so its threshold drops.</text>`;
+        s += `<text x="14" y="166" class="lbl-s">It re-sends a full 5 V signal to the rest of the strip.</text>`;
       }
       $('#lv-g').innerHTML = s;
       const el = $('#lv-verdict');
@@ -1811,7 +1976,7 @@
     <span class="label">Don't use the cheap BSS138 "bidirectional level shifter" boards for LEDs</span>
     <p>They're great for I²C. They work by pulling the 5 V side up through a 10 kΩ resistor, so rising edges are slow, the RC problem from Chapter 2. At WS2812's 800 kHz that's often too slow. The TXB0108-style "auto-direction" boards misbehave too. Use a <b>74AHCT125</b> or <b>74HCT245</b>.</p>
   </div>
-  <div class="callout bench">
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
     <p>See the threshold-vs-fully-on story with your own eyes:</p>
     <ol>
@@ -1847,11 +2012,10 @@
 
 <!-- ================================================================== CH 4 -->
 <section class="chapter" id="perfboard">
-  <span class="eyebrow">Chapter 4 · Perfboard &amp; datasheets</span>
-  <h2>Building it without tears, and reading the manual</h2>
+  <header class="chapter-head"><span class="kicker">Chapter 4: Perfboard &amp; datasheets</span><h2>Building it without tears, and reading the manual</h2><span class="time">25 min</span></header>
 
   <div class="tldr">
-    <span class="label">TL;DR</span>
+    <span class="label">In short</span>
     <ul>
       <li>Perfboard goes wrong at the <b>planning</b> stage, not the soldering stage. Plan on a grid first.</li>
       <li>The solder side is a <b>mirror image</b>. Decide which way you flip the board, and always flip it the same way.</li>
@@ -1897,8 +2061,8 @@
   <p>You plan on the component side, then solder on the other side, where everything is mirrored. Most perfboard mistakes are a pin that's one column off, or a whole IC wired backwards. The fix is to <b>pick one flip direction</b> and draw a mirrored "solder-side" copy of your plan before you solder.</p>
 
   <div class="widget" id="w-pb">
-    <div class="widget-head"><h4>Mirror trainer</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">A 74AHCT125 level shifter with a decoupling cap, a data resistor and an output header. Hover or tap a hole on either side to see its twin. Then try the challenge: find pins on the solder side with X-ray off.</p>
+    <div class="widget-head"><h4>Mirror trainer</h4></div>
+    <p class="widget-hint">A 74AHCT125 level shifter with a decoupling cap, a data resistor and an output header. Point at or tap a hole on either side to see its twin (keyboard: Tab to a board, then arrow keys). Then try the challenge: find pins on the solder side with X-ray off.</p>
     <div class="widget-body">
       <div class="btn-row">
         <div class="seg" id="pb-flip"><button data-v="lr" aria-pressed="true">Flip left ↔ right (turn the page)</button><button data-v="tb">Flip top ↔ bottom (tip toward you)</button></div>
@@ -1906,10 +2070,10 @@
         <button class="btn suggested" id="pb-start">Start challenge</button>
       </div>
       <div class="pb-wrap">
-        <figure><figcaption>Component side (what you planned)</figcaption><svg class="viz" id="pb-top" viewBox="0 0 382 236"></svg></figure>
-        <figure><figcaption>Solder side (what you're looking at while soldering)</figcaption><svg class="viz" id="pb-bot" viewBox="0 0 382 236"></svg></figure>
+        <figure><figcaption>Component side (what you planned)</figcaption><svg class="viz" id="pb-top" viewBox="0 0 382 236" tabindex="0" role="group" aria-label="Component side of the board. Arrow keys move between holes."></svg></figure>
+        <figure><figcaption>Solder side (what you're looking at while soldering)</figcaption><svg class="viz" id="pb-bot" viewBox="0 0 382 236" tabindex="0" role="group" aria-label="Solder side of the board. Arrow keys move between holes, Enter picks a hole during the challenge."></svg></figure>
       </div>
-      <div class="pb-status" id="pb-status">Hover a hole.</div>
+      <div class="pb-status" id="pb-status" aria-live="polite">Point at or tap a hole.</div>
     </div>
   </div>
   <script>
@@ -1933,7 +2097,7 @@
     function parts(mirror, ghostMode) {
       const T = mirror ? (c, r) => { const [a, b] = mir(c, r); return [X(a), Y(b)]; } : (c, r) => [X(c), Y(r)];
       const box = (c1, r1, c2, r2, pad) => { const [ax, ay] = T(c1, r1), [bx, by] = T(c2, r2); return { x: Math.min(ax, bx) - pad, y: Math.min(ay, by) - pad, w: Math.abs(bx - ax) + 2 * pad, h: Math.abs(by - ay) + 2 * pad }; };
-      const st = ghostMode ? 'fill="none" stroke="#3584e4" stroke-dasharray="4 3" stroke-width="1.5"' : '';
+      const st = ghostMode ? 'fill="none" stroke="#1f5fae" stroke-dasharray="4 3" stroke-width="1.5"' : '';
       let s = '';
       const u = box(3, 3, 9, 6, -6 + 0);
       const u1 = { x: u.x, y: u.y + 10, w: u.w, h: u.h - 20 };
@@ -1942,21 +2106,21 @@
       const [nx, ny] = T(2.75, 4.5);
       s += `<circle cx="${nx}" cy="${ny}" r="5" ${ghostMode ? st : 'fill="#e8d6a8"'}/>`;
       const [p1x, p1y] = T(3, 5.5);
-      s += `<circle cx="${p1x}" cy="${p1y}" r="2.5" fill="${ghostMode ? '#3584e4' : '#9a9996'}"/>`;
+      s += `<circle cx="${p1x}" cy="${p1y}" r="2.5" fill="${ghostMode ? '#1f5fae' : '#8b979c'}"/>`;
       const [cx, cy] = T(6, 4.5);
-      s += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" fill="${ghostMode ? '#1c5fb0' : '#fff'}">U1 74AHCT125</text>`;
+      s += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" fill="${ghostMode ? '#174a88' : '#fff'}">U1 74AHCT125</text>`;
       const cb = box(1, 4, 1, 5, 6);
       s += `<rect x="${cb.x}" y="${cb.y}" width="${cb.w}" height="${cb.h}" rx="4" ${ghostMode ? st : 'fill="#c8a24a" stroke="#8a6d2a"'}/>`;
-      const [clx, cly] = T(1, 4.5); s += `<text x="${clx + (mirror && segVal(flipSeg) === 'lr' ? -12 : 12)}" y="${cly + 4}" text-anchor="middle" font-size="10" fill="${ghostMode ? '#1c5fb0' : '#5e5c64'}">C1</text>`;
+      const [clx, cly] = T(1, 4.5); s += `<text x="${clx + (mirror && segVal(flipSeg) === 'lr' ? -12 : 12)}" y="${cly + 4}" text-anchor="middle" font-size="10" fill="${ghostMode ? '#174a88' : '#55636a'}">C1</text>`;
       const rb = box(6, 8, 9, 8, 6);
       s += `<rect x="${rb.x}" y="${rb.y}" width="${rb.w}" height="${rb.h}" rx="5" ${ghostMode ? st : 'fill="#e9d3a6" stroke="#9c7b45"'}/>`;
-      const [rlx, rly] = T(7.5, 8); s += `<text x="${rlx}" y="${rly + 4}" text-anchor="middle" font-size="10" fill="${ghostMode ? '#1c5fb0' : '#5e5c64'}">R1 330 Ω</text>`;
+      const [rlx, rly] = T(7.5, 8); s += `<text x="${rlx}" y="${rly + 4}" text-anchor="middle" font-size="10" fill="${ghostMode ? '#174a88' : '#55636a'}">R1 330 Ω</text>`;
       const jb = box(14, 3, 14, 5, 9);
       s += `<rect x="${jb.x}" y="${jb.y}" width="${jb.w}" height="${jb.h}" rx="2" ${ghostMode ? st : 'fill="#241f31"'}/>`;
-      const [jx, jy] = T(14, 2.2); s += `<text x="${jx}" y="${jy}" text-anchor="middle" font-size="10" fill="${ghostMode ? '#1c5fb0' : '#5e5c64'}">J1</text>`;
+      const [jx, jy] = T(14, 2.2); s += `<text x="${jx}" y="${jy}" text-anchor="middle" font-size="10" fill="${ghostMode ? '#174a88' : '#55636a'}">J1</text>`;
       if (!ghostMode) {
         // leads from body to holes
-        [[1, 3, 1, 4], [1, 6, 1, 5], [5, 8, 6, 8], [10, 8, 9, 8]].forEach(([a, b, c, d]) => { const [x1, y1] = T(a, b), [x2, y2] = T(c, d); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9a9996" stroke-width="2"/>`; });
+        [[1, 3, 1, 4], [1, 6, 1, 5], [5, 8, 6, 8], [10, 8, 9, 8]].forEach(([a, b, c, d]) => { const [x1, y1] = T(a, b), [x2, y2] = T(c, d); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8b979c" stroke-width="2"/>`; });
       }
       return s;
     }
@@ -1966,25 +2130,25 @@
         const svg = $('#pb-' + which);
         let s = `<rect x="6" y="6" width="370" height="224" rx="8" fill="${mirror ? '#d9c08a' : '#e8d6a8'}" stroke="#c0a466"/>`;
         // edge labels: printed coordinates, mirrored on the solder side
-        for (let c = 0; c < W; c++) { const dc = mirror && flip === 'lr' ? W - 1 - c : c; s += `<text x="${X(dc)}" y="17" text-anchor="middle" font-size="9" fill="#8a6d2a">${COLS[c]}</text>`; }
-        for (let r = 0; r < H; r++) { const dr = mirror && flip === 'tb' ? H - 1 - r : r; s += `<text x="13" y="${Y(dr) + 3}" text-anchor="middle" font-size="9" fill="#8a6d2a">${r + 1}</text>`; }
+        for (let c = 0; c < W; c++) { const dc = mirror && flip === 'lr' ? W - 1 - c : c; s += `<text x="${X(dc)}" y="17" text-anchor="middle" font-size="10" fill="#5e4716">${COLS[c]}</text>`; }
+        for (let r = 0; r < H; r++) { const dr = mirror && flip === 'tb' ? H - 1 - r : r; s += `<text x="13" y="${Y(dr) + 3}" text-anchor="middle" font-size="10" fill="#5e4716">${r + 1}</text>`; }
         let hlS = '';
         for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) {
           const [dc, dr] = mirror ? mir(c, r) : [c, r], pin = pinAt(c, r);
           const hl = hover && hover[0] === c && hover[1] === r;
           if (mirror) s += `<circle cx="${X(dc)}" cy="${Y(dr)}" r="7.5" fill="${pin ? '#c7c7c7' : '#d08a3a'}" stroke="${pin ? '#8e8e8e' : 'none'}"/>`;
           s += `<circle cx="${X(dc)}" cy="${Y(dr)}" r="2.6" fill="#3d3846"/>`;
-          if (hl) hlS = `<circle cx="${X(dc)}" cy="${Y(dr)}" r="10" fill="none" stroke="#3584e4" stroke-width="3"/>`;
+          if (hl) hlS = `<circle cx="${X(dc)}" cy="${Y(dr)}" r="10" fill="none" stroke="#1f5fae" stroke-width="3"/>`;
         }
         // Parts sit on top of the board, leads on top of parts, hover ring on top of everything
-        if (!mirror) s += `<g pointer-events="none">${parts(false, false)}${pins.map(p => `<circle cx="${X(p.c)}" cy="${Y(p.r)}" r="4" fill="#c0bfbc" stroke="#77767b"/>`).join('')}</g>`;
+        if (!mirror) s += `<g pointer-events="none">${parts(false, false)}${pins.map(p => `<circle cx="${X(p.c)}" cy="${Y(p.r)}" r="4" fill="#c0bfbc" stroke="#66737a"/>`).join('')}</g>`;
         s += `<g pointer-events="none">${hlS}</g>`;
         for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) {
           const [dc, dr] = mirror ? mir(c, r) : [c, r];
-          s += `<circle class="pb-hole" data-c="${c}" data-r="${r}" cx="${X(dc)}" cy="${Y(dr)}" r="10" fill="transparent"/>`;
+          s += `<rect class="pb-hole" data-c="${c}" data-r="${r}" x="${X(dc) - P / 2}" y="${Y(dr) - P / 2}" width="${P}" height="${P}" fill="transparent"/>`;
         }
         if (mirror && ghost.checked) s += `<g pointer-events="none">${parts(true, true)}</g>`;
-        if (mirror) s += `<text x="370" y="226" text-anchor="end" font-size="9" fill="#8a6d2a">grey = soldered lead</text>`;
+        if (mirror) s += `<text x="370" y="226" text-anchor="end" font-size="10" fill="#5e4716">grey = soldered lead</text>`;
         svg.innerHTML = s;
       });
     }
@@ -2005,14 +2169,28 @@
         challenge = null; $('#pb-start').textContent = 'Start challenge'; return;
       }
       const target = pins.find(p => p.id === challenge.list[challenge.i]);
-      status.innerHTML = `<b>Question ${challenge.i + 1} / ${challenge.list.length}:</b> on the <b>solder side</b>, click <b>${target.label}</b>.`;
+      status.innerHTML = `<b>Question ${challenge.i + 1} / ${challenge.list.length}:</b> on the <b>solder side</b>, pick <b>${target.label}</b>.`;
     }
-    $('#pb-bot').addEventListener('click', e => {
+    function answer(c, r) {
       if (!challenge) return;
-      const t = e.target.closest('.pb-hole'); if (!t) return;
-      const pin = pinAt(+t.dataset.c, +t.dataset.r), want = challenge.list[challenge.i];
-      if (pin && pin.id === want) { challenge.score++; challenge.i++; nextPrompt(); status.innerHTML = '<span style="color:#1f7a4f">✓ Correct.</span> ' + status.innerHTML; }
-      else { challenge.i++; const prev = pins.find(p => p.id === want); nextPrompt(); status.innerHTML = `<span style="color:#a51d2d">✕ That was ${pin ? pin.label : 'an empty hole'}, not ${prev.label}.</span> ` + status.innerHTML; }
+      const pin = pinAt(c, r), want = challenge.list[challenge.i];
+      if (pin && pin.id === want) { challenge.score++; challenge.i++; nextPrompt(); status.innerHTML = '<span style="color:#1b7a4b">✓ Correct.</span> ' + status.innerHTML; }
+      else { challenge.i++; const prev = pins.find(p => p.id === want); nextPrompt(); status.innerHTML = `<span style="color:#8a1c22">✕ That was ${pin ? pin.label : 'an empty hole'}, not ${prev.label}.</span> ` + status.innerHTML; }
+    }
+    $('#pb-bot').addEventListener('click', e => { const t = e.target.closest('.pb-hole'); if (t) answer(+t.dataset.c, +t.dataset.r); });
+    // Keyboard: arrows move in the direction you see on that board, Enter answers on the solder side
+    [['top', false], ['bot', true]].forEach(([which, mirror]) => {
+      $('#pb-' + which).addEventListener('keydown', e => {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (d) {
+          e.preventDefault();
+          const cur = hover || [0, 0];
+          let [dc, dr] = mirror ? mir(...cur) : cur;
+          dc = clamp(dc + d[0], 0, W - 1); dr = clamp(dr + d[1], 0, H - 1);
+          hover = mirror ? mir(dc, dr) : [dc, dr]; render();
+          if (!challenge) status.innerHTML = describe(...hover);
+        } else if ((e.key === 'Enter' || e.key === ' ') && mirror && hover) { e.preventDefault(); answer(...hover); }
+      });
     });
     $('#pb-start').addEventListener('click', () => {
       const list = [...TARGETS].sort(() => Math.random() - 0.5).slice(0, 5);
@@ -2024,17 +2202,18 @@
     render();
   })();
   </script>
-  <div class="callout bench">
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
     <p>Before soldering anything, push the parts into the board, flip it the way you'll solder, and photograph the solder side with your phone. Mark the photo up with the connections you need. Then solder from the photo, not from your head.</p>
   </div>
 
+  <p class="checkpoint">Building done. Next: reading the manual.</p>
   <h3 id="datasheets">Reading a datasheet without drowning</h3>
   <p>A 40-page datasheet usually has 5 numbers you need. Read in this order:</p>
   <ol>
     <li><b>Page 1: features and description.</b> Is this even the right part?</li>
     <li><b>Pinout.</b> Check the package you actually bought: SOT-23, SOIC and DIP versions often have different pin orders.</li>
-    <li><b>Absolute maximum ratings.</b> Lines you must never cross. Not targets.</li>
+    <li><b>Absolute maximum ratings.</b> Lines you must never cross. They're limits, not design targets.</li>
     <li><b>Recommended operating conditions.</b> Where the part is designed to live. Stay inside these.</li>
     <li><b>Electrical characteristics.</b> The real specs. Read the <em>test conditions</em> column, and design to <b>min/max</b>, not typical.</li>
     <li><b>Typical application circuit.</b> Copy it, including the cap values and resistor values. The engineers who designed the chip drew it for you.</li>
@@ -2042,9 +2221,9 @@
   </ol>
 
   <div class="widget" id="w-ds">
-    <div class="widget-head"><h4>Datasheet decoder: an N-MOSFET</h4><span class="pill">Interactive</span></div>
-    <p class="widget-hint">Values in the style of an AO3400-class part, simplified. Click any row for what it really means. Always check the real datasheet for the exact part you buy. Clones vary.</p>
-    <div class="widget-body two">
+    <div class="widget-head"><h4>Datasheet decoder: an N-MOSFET</h4></div>
+    <p class="widget-hint">Values in the style of an AO3400-class part, simplified. Click any row to open what it really means. Always check the real datasheet for the exact part you buy. Clones vary.</p>
+    <div class="widget-body">
       <div class="table-wrap" style="margin:0"><table class="ds" id="ds-table" style="margin:0">
         <thead><tr><th>Symbol</th><th>Parameter</th><th>Conditions</th><th>Value</th></tr></thead>
         <tbody>
@@ -2061,7 +2240,7 @@
           <tr class="click" data-k="idss"><td>I<sub>DSS</sub></td><td>Off-state leakage</td><td>V<sub>DS</sub> = 30 V</td><td>max 1 µA</td></tr>
         </tbody>
       </table></div>
-      <div class="ds-explain" id="ds-explain"><h4>Click a row</h4><p class="small muted" style="margin:0">Each one comes with what it means, the gotcha, and how you'd actually use it.</p></div>
+
     </div>
   </div>
   <script>
@@ -2077,16 +2256,20 @@
       ciss: ['C<sub>iss</sub> 630 pF: the gate is a capacitor', 'To switch, the GPIO has to charge and discharge this. Fine at on/off speeds. It matters at PWM speeds in the tens of kHz and up.', 'Use it: it\'s why a gate resistor slows the edge (RC again), and why fast PWM uses dedicated gate driver chips.'],
       idss: ['I<sub>DSS</sub> 1 µA: leakage when off', 'Even "off", a tiny current flows. Irrelevant for LEDs, sometimes visible as a faint glow with very efficient LEDs.', 'Use it: matters only for battery projects that switch loads off for months.'],
     };
-    const panel = $('#ds-explain');
     $$('#ds-table tr.click').forEach(tr => {
-      tr.tabIndex = 0;
-      const show = () => {
-        $$('#ds-table tr.sel').forEach(x => x.classList.remove('sel')); tr.classList.add('sel');
+      tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-expanded', 'false');
+      const toggle = () => {
+        const open = tr.getAttribute('aria-expanded') === 'true';
+        const next = tr.nextElementSibling;
+        if (open) { if (next && next.classList.contains('ds-exp')) next.parentNode.removeChild(next); tr.setAttribute('aria-expanded', 'false'); return; }
         const [h, a, b] = X[tr.dataset.k];
-        panel.innerHTML = `<h4>${h}</h4><p class="small">${a}</p><p class="small" style="margin:0">${b}</p>`;
+        const ex = document.createElement('tr'); ex.className = 'ds-exp';
+        ex.innerHTML = `<td colspan="4"><p><b>${h}</b></p><p>${a}</p><p>${b}</p></td>`;
+        tr.after(ex); tr.setAttribute('aria-expanded', 'true');
       };
-      tr.addEventListener('click', show); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } });
+      tr.addEventListener('click', toggle); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
     });
+    $('#ds-table tr.click[data-k="rds"]').click();
   })();
   </script>
   <div class="callout warn">
@@ -2141,25 +2324,25 @@
 
 <!-- ================================================================== CHEAT SHEET -->
 <section class="chapter" id="cheatsheet">
-  <span class="eyebrow">Keep this</span>
-  <h2>Cheat sheet</h2>
-  <div class="cheat">
-    <div class="mini-card"><b>LED resistor</b><br>R = (V<sub>s</sub> − V<sub>f</sub>) ÷ I. Round up. 2–10 mA is plenty for indicators.</div>
-    <div class="mini-card"><b>Mental Ohm's law</b><br>Volts ÷ kΩ = mA. Heat = I² × R. Extra amps are fine, extra volts are not.</div>
-    <div class="mini-card"><b>Pull-ups</b><br>10 kΩ for buttons, 4.7 kΩ for I²C. Pull-downs on MOSFET gates: 10 kΩ.</div>
-    <div class="mini-card"><b>ESP32 pins</b><br>≤ 3.3 V in, ~20 mA out is comfortable. ADC useful up to ~2.45 V. Avoid strapping pins 0, 2, 5, 12, 15 and flash pins 6–11. 34–39 have no internal pulls.</div>
-    <div class="mini-card"><b>Decoupling</b><br>100 nF at every IC power pin, as close as possible, plus 10 µF+ per board.</div>
-    <div class="mini-card"><b>LED strips</b><br>1000 µF (≥ 10 V) at the input. 220–470 Ω on data, near the driver. Inject + and GND every ~100 LEDs at 5 V.</div>
-    <div class="mini-card"><b>PSU sizing</b><br>Worst-case current × 1.2. WS2812B ≈ 60 mA per LED at full white. Set WLED's current limiter to match.</div>
-    <div class="mini-card"><b>Regulators</b><br>LDO heat = (V<sub>in</sub> − V<sub>out</sub>) × I. Over ~0.5 W in a small package: use a buck.</div>
-    <div class="mini-card"><b>MOSFETs</b><br>Choose by R<sub>DS(on)</sub> at <em>your</em> gate voltage (want ≤ 2.5–4.5 V specified). 100 Ω gate resistor + 10 kΩ pull-down.</div>
-    <div class="mini-card"><b>Coils</b><br>Flyback diode across every relay, motor, solenoid. Stripe to +.</div>
-    <div class="mini-card"><b>3.3 V → 5 V data</b><br>74AHCT125 or 74HCT245 ("T" matters). Not BSS138 boards for LEDs.</div>
-    <div class="mini-card"><b>Ground</b><br>Everything that shares a signal shares a ground. Ground wires as thick as the + wires.</div>
-    <div class="mini-card"><b>Capacitors</b><br>Electrolytic stripe = negative, rate ≥ 1.5× the rail. Ceramics lose capacitance under DC bias.</div>
-    <div class="mini-card"><b>USB-C power</b><br>A separate 5.1 kΩ from each CC pin to GND, or chargers send nothing.</div>
-    <div class="mini-card"><b>Measuring current</b><br>Meter in series, red lead in the A/mA jack. Move it back afterwards.</div>
-  </div>
+  <header class="chapter-head"><span class="kicker">Keep this one open</span><h2>Cheat sheet</h2><span class="time">Rules of thumb</span></header>
+  <div class="table-wrap"><table class="cheat-table"><thead><tr><th>Topic</th><th>Rule of thumb</th><th>Learn it</th></tr></thead><tbody>
+    <tr><td>LED resistor</td><td>R = (V<sub>s</sub> − V<sub>f</sub>) ÷ I. Round up. 2–10 mA is plenty for indicators.</td><td><a href="#leds">Go to section</a></td></tr>
+    <tr><td>Mental Ohm's law</td><td>Volts ÷ kΩ = mA. Heat = I² × R. Extra amps are fine, extra volts are not.</td><td><a href="#basics">Go to section</a></td></tr>
+    <tr><td>Pull-ups</td><td>10 kΩ for buttons, 4.7 kΩ for I²C. MOSFET gate pull-down: 10 kΩ.</td><td><a href="#pullups">Go to section</a></td></tr>
+    <tr><td>ESP32 pins</td><td>≤ 3.3 V in, ~20 mA out. ADC useful to ~2.45 V. Avoid strapping pins 0, 2, 5, 12, 15 and flash pins 6–11. 34–39 have no internal pulls.</td><td><a href="#pullups">Go to section</a></td></tr>
+    <tr><td>Dividers</td><td>Signals only, never power. Size for the highest input voltage.</td><td><a href="#dividers">Go to section</a></td></tr>
+    <tr><td>Decoupling</td><td>100 nF at every IC power pin, as close as possible, plus 10 µF+ per board.</td><td><a href="#decoupling">Go to section</a></td></tr>
+    <tr><td>LED strips</td><td>1000 µF (≥ 10 V) at the input. 220–470 Ω on data, near the driver. Feed + and GND every few amps, fused.</td><td><a href="#budget">Go to section</a></td></tr>
+    <tr><td>PSU sizing</td><td>Worst-case current × 1.2. WS2812B: 60 mA per LED is the ceiling. Set WLED's current limiter to match.</td><td><a href="#budget">Go to section</a></td></tr>
+    <tr><td>Regulators</td><td>LDO heat = (V<sub>in</sub> − V<sub>out</sub>) × I. Over ~0.5 W in a small package: use a buck.</td><td><a href="#regulators">Go to section</a></td></tr>
+    <tr><td>MOSFETs</td><td>Choose by R<sub>DS(on)</sub> at <em>your</em> gate voltage. 100 Ω gate resistor, 10 kΩ pull-down.</td><td><a href="#mosfet">Go to section</a></td></tr>
+    <tr><td>Coils</td><td>Flyback diode across every relay, motor, solenoid. Stripe to +.</td><td><a href="#flyback">Go to section</a></td></tr>
+    <tr><td>3.3 V → 5 V data</td><td>74AHCT125 or 74HCT245 (the "T" matters). Not BSS138 boards for LEDs.</td><td><a href="#levels">Go to section</a></td></tr>
+    <tr><td>Ground</td><td>Everything that shares a signal shares a ground. Ground wires as thick as the + wires.</td><td><a href="#basics">Go to section</a></td></tr>
+    <tr><td>Capacitors</td><td>Electrolytic stripe = negative (tantalum stripe = +). Rate ≥ 1.5× the rail. Ceramics lose capacitance under DC bias.</td><td><a href="#caps">Go to section</a></td></tr>
+    <tr><td>USB-C power</td><td>A separate 5.1 kΩ from each CC pin to GND, or chargers send nothing.</td><td><a href="#spotter">Go to section</a></td></tr>
+    <tr><td>Measuring current</td><td>Meter in series, red lead in the A/mA jack. Move it back afterwards.</td><td><a href="#debugging">Go to section</a></td></tr>
+  </tbody></table></div>
 
   <h3>Where to go next</h3>
   <ul>
@@ -2175,48 +2358,141 @@
 </div>
 
 <script>
-  // ---------- quizzes, progress, navigation ----------
+  // ---------- progress store ----------
   const CHAPTERS = ['basics', 'resistors', 'power', 'transistors', 'perfboard'];
+  const NEXT = { basics: ['#resistors', 'Next chapter'], resistors: ['#power', 'Next chapter'], power: ['#transistors', 'Next chapter'], transistors: ['#perfboard', 'Next chapter'], perfboard: ['#cheatsheet', 'Open the cheat sheet'] };
+  const PASS = 4;
   const store = {
     get() { try { return JSON.parse(localStorage.getItem('elec-from-1') || '{}'); } catch { return {}; } },
     set(v) { try { localStorage.setItem('elec-from-1', JSON.stringify(v)); } catch {} },
   };
   const done = store.get();
+
+  // ---------- hero circuit: lights up as chapters are passed ----------
+  const setHeroComplete = (() => {
+    const svg = $('.hero-map svg');
+    const path = svgEl('path', { d: 'M90,112 V60 H600 V200 H90 V128', fill: 'none' }, svg);
+    const L = path.getTotalLength(), N = 24, g = $('#hero-dots');
+    const dots = Array.from({ length: N }, () => svgEl('circle', { r: 3.5, fill: '#cf5a0c' }, g));
+    let on = false, off = 0, last = performance.now();
+    const place = () => dots.forEach((d, i) => { const p = path.getPointAtLength((off + i * L / N) % L); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); d.style.display = on ? '' : 'none'; });
+    if (!REDUCED) visibleLoop(svg, t => { const dt = Math.min(0.05, (t - last) / 1000); last = t; if (on) { off = (off + 70 * dt) % L; place(); } });
+    return complete => {
+      on = complete; place();
+      $('#hero-glow').setAttribute('opacity', complete ? 0.9 : 0);
+      $('#hero-gate').style.stroke = complete ? '#1f5fae' : '';
+      $('#hero-status').innerHTML = complete
+        ? '<b>Circuit complete.</b> All five self-checks passed: the MCU switches the MOSFET on and the LED lights. Keep the <a href="#cheatsheet">cheat sheet</a> handy.'
+        : 'Each part is a chapter. Pass a chapter\'s self-check and its part turns green. Pass all five and the LED switches on.';
+    };
+  })();
+
   function refreshProgress() {
     const n = CHAPTERS.filter(c => done[c]).length;
-    $('#progress-pill').innerHTML = `<b>${n}</b> / ${CHAPTERS.length}<span class="pp-long"> self-checks passed</span>`;
-    $$('.toc a[data-quiz]').forEach(a => a.classList.toggle('done', !!done[a.dataset.quiz]));
+    $('#progress-n').textContent = n;
+    $$('#progress .cells i').forEach((c, i) => c.classList.toggle('on', i < n));
+    $('#progress').setAttribute('aria-label', `${n} of 5 self-checks passed`);
+    $$('a[data-quiz]').forEach(a => a.classList.toggle('done', !!done[a.dataset.quiz]));
+    setHeroComplete(n === CHAPTERS.length);
   }
+
+  // ---------- self-checks: one question at a time, first try counts ----------
   $$('.quiz[data-quiz]').forEach(el => {
     const id = el.dataset.quiz, qs = QUIZZES[id]; if (!qs) return;
-    el.innerHTML = `<div class="quiz-head"><h4>Self-check</h4><span class="pill">${qs.length} questions</span><span class="quiz-status"></span></div>`;
-    const status = $('.quiz-status', el); let solved = 0;
-    const upd = () => {
-      const all = solved === qs.length;
-      status.classList.toggle('all', all || !!done[id]);
-      status.textContent = all ? 'All correct ✓' : (done[id] ? `Passed before ✓ · ${solved}/${qs.length} this time` : `${solved} / ${qs.length}`);
-      if (all && !done[id]) { done[id] = true; store.set(done); refreshProgress(); }
-    };
-    qs.forEach((q, qi) => {
-      const box = document.createElement('div'); box.className = 'q';
-      box.innerHTML = `<p class="q-text"><span class="q-num">${qi + 1}</span>${q.q}</p><div class="opts"></div><p class="explain" hidden></p>`;
-      const opts = $('.opts', box), ex = $('.explain', box);
-      q.o.forEach((txt, oi) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.innerHTML = txt;
+    let i = 0, results = [];
+    el.innerHTML = `<div class="quiz-head"><h4>Self-check</h4><span class="quiz-status"></span><span class="quiz-dots" aria-hidden="true">${qs.map(() => '<i></i>').join('')}</span></div><div class="quiz-body"></div>`;
+    const body = $('.quiz-body', el), status = $('.quiz-status', el), dots = $$('.quiz-dots i', el);
+    const firstTry = () => results.filter(r => r === 'right').length;
+    function paint() {
+      dots.forEach((d, k) => { d.className = results[k] || (k === i && results.length < qs.length ? 'cur' : ''); });
+      status.textContent = done[id] ? 'Passed ✓' : `${PASS} of ${qs.length} right first try passes`;
+      status.classList.toggle('all', !!done[id]);
+    }
+    function show() {
+      const q = qs[i];
+      body.innerHTML = `<div class="q"><div class="q-count">Question ${i + 1} of ${qs.length}</div><p class="q-text">${q.q}</p><div class="opts"></div><p class="explain" hidden aria-live="polite"></p><div class="q-nav" hidden><button class="btn suggested" type="button">${i < qs.length - 1 ? 'Next question' : 'See my result'}</button></div></div>`;
+      const opts = $('.opts', body), ex = $('.explain', body), nav = $('.q-nav', body), next = $('button', nav);
+      q.o.forEach((t, oi) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.innerHTML = t;
         b.addEventListener('click', () => {
           ex.hidden = false;
-          if (oi === q.a) { b.classList.add('right'); $$('.opt', opts).forEach(x => x.disabled = true); ex.innerHTML = '<b>Yes.</b> ' + q.e; solved++; upd(); }
-          else { b.classList.add('wrong'); b.disabled = true; ex.innerHTML = '<b>Not quite.</b> ' + (q.h || 'Try another option.'); }
+          if (oi === q.a) {
+            const first = results[i] === undefined;
+            if (first) results[i] = 'right';
+            b.classList.add('right'); $$('.opt', opts).forEach(x => x.disabled = true);
+            ex.innerHTML = (first ? '<b>Yes, first try.</b> ' : '<b>Yes.</b> ') + q.e;
+            nav.hidden = false; next.focus({ preventScroll: true });
+          } else {
+            if (results[i] === undefined) results[i] = 'miss';
+            b.classList.add('wrong'); b.disabled = true;
+            ex.innerHTML = '<b>Not quite.</b> ' + (q.h || 'Try another option.');
+          }
+          paint();
         });
         opts.appendChild(b);
       });
-      el.appendChild(box);
-    });
-    upd();
+      next.addEventListener('click', () => { i++; i < qs.length ? show() : summary(); $('.quiz-body', el).querySelector('button, .opt')?.focus({ preventScroll: true }); });
+      paint();
+    }
+    function summary() {
+      const right = firstTry(), passed = right >= PASS;
+      if (passed && !done[id]) { done[id] = true; store.set(done); refreshProgress(); }
+      const all = CHAPTERS.every(c => done[c]);
+      const msg = passed
+        ? (all ? 'Chapter passed, and that was the last one. Scroll to the top: the circuit is complete.' : 'Chapter passed. Its part of the circuit at the top is now green.')
+        : `You need ${PASS} to pass. The hints from your misses point at what to reread.`;
+      const [href, label] = NEXT[id];
+      body.innerHTML = `<div class="quiz-summary" aria-live="polite"><div class="big">${right} of ${qs.length} right first try</div><p>${msg}</p><div class="q-nav"><button class="btn" type="button" data-retry>Retry chapter</button>${passed ? `<button class="btn suggested" type="button" data-next>${label}</button>` : ''}</div></div>`;
+      $('[data-retry]', body).addEventListener('click', () => { i = 0; results = []; show(); });
+      $('[data-next]', body)?.addEventListener('click', () => $(href).scrollIntoView());
+      paint();
+    }
+    show();
   });
   refreshProgress();
 
-  // Scrollspy: highlight the chapter and subsection you're reading
+  // ---------- Try buttons and Reset ----------
+  function applySetting(sel, v) {
+    const el = $(sel); if (!el) return;
+    if (el.classList.contains('seg')) { const b = $$('button', el).find(x => x.dataset.v === String(v)); if (b) b.click(); }
+    else if (el.type === 'checkbox') { if (el.checked !== v) { el.checked = v; el.dispatchEvent(new Event('change')); } }
+    else if (el.type === 'range') {
+      let val = v;
+      if (typeof v === 'string' && v[0] === 'R') { const [lo, hi] = el.dataset.e12.split(',').map(Number); val = e12Range(lo, hi).indexOf(+v.slice(1)); }
+      el.value = val; el.dispatchEvent(new Event('input'));
+    }
+  }
+  $$('.try button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.try) {
+      const cfg = JSON.parse(b.dataset.try);
+      Object.entries(cfg).forEach(([k, v]) => { if (k !== '@click') applySetting(k, v); });
+      if (cfg['@click']) $(cfg['@click']).click();
+    }
+    $$('button', b.parentNode).forEach(x => x.removeAttribute('aria-current'));
+    b.classList.add('done'); b.setAttribute('aria-current', 'true');
+  }));
+  $$('.widget').forEach(w => {
+    const reset = $('[data-reset]', w); if (!reset) return;
+    const snap = [];
+    $$('.seg[id]', w).forEach(sg => snap.push(['#' + sg.id, segVal(sg)]));
+    $$('input[id]', w).forEach(inp => snap.push(['#' + inp.id, inp.type === 'checkbox' ? inp.checked : inp.value]));
+    reset.addEventListener('click', () => {
+      snap.forEach(([k, v]) => { const el = $(k); if (el.type === 'range') { el.value = v; el.dispatchEvent(new Event('input')); } else applySetting(k, v); });
+      $$('.try button', w).forEach(b => { b.classList.remove('done'); b.removeAttribute('aria-current'); });
+    });
+  });
+
+  // ---------- accessibility glue ----------
+  $$('input[type=range]').forEach(inp => {
+    const ctl = inp.closest('.ctl'); if (!ctl) return;
+    const name = $('.row > span', ctl), out = $('output', ctl);
+    if (name) inp.setAttribute('aria-label', name.textContent.trim());
+    const sync = () => { if (out) inp.setAttribute('aria-valuetext', out.textContent); };
+    inp.addEventListener('input', sync); sync();
+  });
+  $$('.verdict').forEach(v => v.setAttribute('aria-live', 'polite'));
+
+  // ---------- navigation: scrollspy, resume, mobile menu ----------
   const tocLinks = $$('.toc a');
   const targets = tocLinks.map(a => $(a.getAttribute('href'))).filter(Boolean);
   let ticking = false;
@@ -2224,22 +2500,40 @@
     ticking = false;
     let current = targets[0];
     for (const t of targets) if (t.getBoundingClientRect().top < 140) current = t;
-    const chapter = current.closest('section.chapter');
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) current = targets[targets.length - 1];
+    const section = current.closest('section');
     tocLinks.forEach(a => {
       const id = a.getAttribute('href').slice(1);
-      a.classList.toggle('active', a.classList.contains('sub') ? id === current.id : chapter && id === chapter.id);
+      a.classList.toggle('active', a.classList.contains('sub') ? id === current.id : section && id === section.id);
     });
   }
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
   spy();
 
-  // Mobile menu
+  const POS_KEY = 'elec-from-1-pos';
+  const anchors = $$('main section[id], main h3[id]');
+  let saveT;
+  addEventListener('scroll', () => {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      let cur = null;
+      for (const a of anchors) if (a.getBoundingClientRect().top < 160) cur = a;
+      try { localStorage.setItem(POS_KEY, cur && scrollY > 600 ? cur.id : ''); } catch {}
+    }, 400);
+  }, { passive: true });
+  let saved = ''; try { saved = localStorage.getItem(POS_KEY) || ''; } catch {}
+  const savedEl = saved && document.getElementById(saved);
+  if (savedEl && scrollY < 200 && !location.hash) {
+    const title = (savedEl.matches('section') ? $('h2', savedEl) || savedEl : savedEl).textContent.trim();
+    $('#resume-text').textContent = `Pick up where you left off: ${title}`;
+    $('#resume').classList.add('show');
+    $('#resume-go').addEventListener('click', () => { $('#resume').classList.remove('show'); savedEl.scrollIntoView(); });
+    $('#resume-x').addEventListener('click', () => $('#resume').classList.remove('show'));
+  }
+
   const toc = $('#toc'), menuBtn = $('#menu-btn');
   menuBtn.addEventListener('click', () => { const open = toc.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', open); });
   tocLinks.forEach(a => a.addEventListener('click', () => { toc.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }));
 </script>
-
-</main>
-</div>
 </body>
 </html>
