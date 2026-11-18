@@ -485,6 +485,7 @@
   <a class="sub" href="#rc">RC timing</a>
   <a class="sub" href="#regulators">LDO vs buck</a>
   <a class="sub" href="#budget">Power budget</a>
+  <a class="sub" href="#sag">Supply sag</a>
   <a class="sub" href="#wiring">Wiring it right</a>
   <a href="#transistors" data-sec="transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs</a>
   <a class="sub" href="#mosfet">MOSFET as a switch</a>
@@ -540,7 +541,7 @@
   <nav class="hero-list" aria-label="Chapters">
     <a href="#basics" data-quiz="basics"><span class="num">0</span>The mental model · 10 min</a>
     <a href="#resistors" data-quiz="resistors"><span class="num">1</span>Why that resistor? · 30 min</a>
-    <a href="#power" data-quiz="power"><span class="num">2</span>Capacitors &amp; power · 30 min</a>
+    <a href="#power" data-quiz="power"><span class="num">2</span>Capacitors &amp; power · 35 min</a>
     <a href="#transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs · 35 min</a>
     <a href="#perfboard" data-quiz="perfboard"><span class="num">4</span>Perfboard &amp; datasheets · 25 min</a>
   </nav>
@@ -1354,7 +1355,7 @@
 
 <!-- ================================================================== CH 2 -->
 <section class="chapter" id="power">
-  <header class="chapter-head"><span class="kicker">Chapter 2: Capacitors &amp; power</span><h2>Capacitors, regulators, and keeping the lights on</h2><span class="time">30 min</span></header>
+  <header class="chapter-head"><span class="kicker">Chapter 2: Capacitors &amp; power</span><h2>Capacitors, regulators, and keeping the lights on</h2><span class="time">35 min</span></header>
 
   <div class="tldr">
     <span class="label">In short</span>
@@ -1684,6 +1685,89 @@
     </ol>
   </div>
 
+  <h3 id="sag">Why a supply reads fine until you connect the load</h3>
+  <p>You measure 5.0 V at the supply and everything looks fine. Then the ESP32 resets the moment WiFi starts, or the far end of the strip turns orange. The meter wasn't lying. It measured while almost no current was flowing.</p>
+  <p>One model explains all of it: <b>every real source behaves like a perfect voltage with a hidden resistor in series</b>. That resistance is everything between the ideal voltage and your load: the supply's own output, connectors, the wires out and back, a USB cable, a battery's chemistry.</p>
+  <div class="formula">voltage at the load = source voltage − I × R<sub>hidden</sub></div>
+  <p>With no current, the hidden resistor drops nothing, so the meter reads the full voltage. Draw 1 A through 0.5 Ω of hidden resistance and 0.5 V disappears before it reaches the load.</p>
+
+  <div class="widget" id="w-sag">
+    <div class="widget-head"><h4>The hidden resistor</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">A 5 V source with some resistance hidden inside it. Compare what the meter shows with nothing connected against the voltage the load actually gets while it's running.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#sag-r": 7, "#sag-load": "0"}'>Long USB cable, nothing connected</button><button type="button" data-try='{"#sag-r": 7, "#sag-load": "0.45"}'>Same cable, WiFi burst</button><button type="button" data-try='{"#sag-r": 7, "#sag-load": "1.8"}'>Same cable, 30 LEDs at white</button><button type="button" data-try='{"#sag-r": 2, "#sag-load": "1.8"}'>Short thick wires, 30 LEDs</button></div>
+    <div class="widget-body two">
+      <div class="controls">
+        <label class="ctl"><span class="row"><span>Hidden resistance (supply, wires, connectors)</span><output id="sag-r-o"></output></span><input type="range" id="sag-r" min="0" max="10" step="1" value="2"></label>
+        <div class="ctl"><span class="row"><span>What's connected</span></span>
+          <div class="seg" id="sag-load"><button data-v="0" aria-pressed="true">Only the meter</button><button data-v="0.08">ESP32 idle</button><button data-v="0.45">ESP32 WiFi burst</button><button data-v="1.8">30 LEDs, full white</button></div></div>
+        <p class="small muted" style="margin:0">For scale: 1 m of thin USB cable, out and back, is roughly 0.3–0.5 Ω before you count its connectors.</p>
+      </div>
+      <svg class="viz schematic" id="sag-svg" viewBox="0 0 360 220" role="img" aria-label="An ideal 5 volt source and a hidden series resistor inside a dashed box, feeding a load"><g id="sag-g"></g></svg>
+    </div>
+    <div class="readouts">
+      <div class="readout"><div class="k">Meter, nothing connected</div><div class="v">5.00 V</div></div>
+      <div class="readout"><div class="k">At the load, while running</div><div class="v" id="sag-vl">–</div></div>
+      <div class="readout"><div class="k">Lost in the hidden resistor</div><div class="v" id="sag-drop">–</div></div>
+      <div class="readout"><div class="k">Heat in wires and contacts</div><div class="v" id="sag-heat">–</div></div>
+    </div>
+    <div class="verdict" id="sag-verdict"></div>
+  </div>
+  <script>
+  (() => {
+    const RS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.5, 2];
+    const LOADS = { '0': 'the meter', '0.08': 'an idle ESP32', '0.45': 'an ESP32 WiFi burst', '1.8': '30 LEDs at full white' };
+    const rIn = $('#sag-r'), loadSeg = $('#sag-load'), V = 5;
+    function update() {
+      const R = RS[+rIn.value], I = +segVal(loadSeg), drop = I * R, VL = V - drop, heat = I * I * R;
+      $('#sag-r-o').textContent = si(R, 'Ω');
+      $('#sag-vl').textContent = VL.toFixed(2) + ' V';
+      $('#sag-drop').textContent = I === 0 ? '0 V' : si(drop, 'V');
+      $('#sag-heat').textContent = I === 0 ? '0 W' : si(heat, 'W');
+      const col = VL < 4.5 ? '#b3262d' : VL < 4.75 ? '#8a5d00' : '#1b7a4b';
+      const flowing = I > 0;
+      let g = `<rect x="14" y="22" width="172" height="168" rx="12" fill="none" stroke="#8b979c" stroke-dasharray="6 5"/>
+        <text x="24" y="40" class="lbl-s">inside your supply + wires</text>
+        <circle cx="62" cy="118" r="22" fill="#fff" stroke="#1d2a2f" stroke-width="2"/>
+        <text x="62" y="112" text-anchor="middle" class="lbl-s">+</text><text x="62" y="132" text-anchor="middle" class="lbl-s">−</text>
+        <text x="92" y="122" class="lbl-b">5 V</text><text x="92" y="138" class="lbl-s">ideal</text>
+        <path class="wire" d="M62,96 V64 H106 M154,64 H304 V96 M304,150 V184 H62 V140"/>
+        <path class="part" d="M106,64 h6 l4,-7 l8,14 l8,-14 l8,14 l8,-14 l4,7 h0" stroke="#1d2a2f"/>
+        <text x="130" y="88" text-anchor="middle" class="lbl-b" fill="#1f5fae">${si(R, 'Ω')}</text>
+        <text x="130" y="104" text-anchor="middle" class="lbl-s">hidden</text>
+        <rect x="276" y="96" width="56" height="54" rx="6" fill="${flowing ? '#fffbe6' : '#fff'}" stroke="${flowing ? '#b98000' : '#8b979c'}"/>
+        <text x="304" y="120" text-anchor="middle" class="lbl-s">load</text>
+        <text x="304" y="136" text-anchor="middle" class="lbl-s">${I === 0 ? '≈ 0 A' : si(I, 'A')}</text>
+        <text x="230" y="122" text-anchor="middle" class="lbl-b" fill="${col}">${VL.toFixed(2)} V</text>
+        <text x="230" y="138" text-anchor="middle" class="lbl-s">at the load</text>`;
+      if (flowing) g += `<path d="M200,64 H240" stroke="#cf5a0c" stroke-width="2.5"/><path d="M233,59 L240,64 L233,69" fill="none" stroke="#cf5a0c" stroke-width="2.5" stroke-linejoin="round"/><text x="220" y="54" text-anchor="middle" class="lbl-s" fill="#9c4206">${si(I, 'A')}</text>`;
+      $('#sag-g').innerHTML = g;
+      const el = $('#sag-verdict');
+      const who = LOADS[segVal(loadSeg)];
+      if (!flowing) verdict(el, 'ok', `<b>The meter reads a perfect 5.00 V.</b> It draws almost no current, so the ${si(R, 'Ω')} hidden resistor drops nothing. This is the trap: the supply "measures fine" no matter how much resistance is hiding in it.`);
+      else if (VL < 4.5) verdict(el, 'bad', `<b>Only ${VL.toFixed(2)} V reaches ${who}.</b> ${si(I, 'A')} × ${si(R, 'Ω')} = ${si(drop, 'V')} lost on the way. An ESP32 dev board's regulator needs roughly 4.5 V or more on its 5 V pin, and LED whites start turning yellow. Shorter, thicker wires or an extra feed fix it.`);
+      else if (VL < 4.75) verdict(el, 'warn', `<b>${VL.toFixed(2)} V at ${who}: marginal.</b> It probably works on the desk, but a slightly worse cable or connector pushes it over the edge.`);
+      else verdict(el, 'ok', `<b>${VL.toFixed(2)} V at ${who}.</b> Only ${si(drop, 'V')} lost. Low hidden resistance means the voltage holds up under load.`);
+      if (flowing && heat > 1) el.innerHTML += ` <br><b>${si(heat, 'W')} of heat</b> is going into the wires and contacts. Warm connectors are a sign of hidden resistance.`;
+    }
+    rIn.addEventListener('input', update); initSeg(loadSeg, update); update();
+  })();
+  </script>
+
+  <div class="callout tip">
+    <span class="label">The rule: measure at the load, while it's running</span>
+    <p>A reading at the supply with nothing connected only proves the supply can make 5 V. To see what your circuit gets, put the probes on the load's own power pins while it's doing its hardest work: full white, WiFi on, motor stalled.</p>
+  </div>
+  <p><b>You've met this model before.</b> The loaded voltage divider in <a href="#dividers">Chapter 1</a> is the same story. From its output, a 33 kΩ / 10 kΩ divider on 12 V looks like a 2.8 V source with about 7.7 kΩ hidden inside (the two resistors in parallel). A 1 kΩ load drags it down to about 0.3 V. The voltage drop along an LED strip is the same story too.</p>
+  <p class="small muted">Engineers call this a <b>Thévenin equivalent</b>: seen from the load, any source, however complicated, behaves like one voltage plus one resistor.</p>
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+    <span class="label">On the bench: measure your wire's hidden resistance</span>
+    <ol>
+      <li>Set your bench supply to 5.0 V. Connect a power resistor load (for example 10 Ω, 5 W, for about 0.5 A) through a long, thin pair of wires.</li>
+      <li>Measure the voltage at the supply's terminals, then directly across the resistor.</li>
+      <li>The difference ÷ the current = the wires' resistance. For example, 0.25 V lost at 0.5 A means 0.5 Ω out and back. Swap in short, thick wires and repeat.</li>
+    </ol>
+  </div>
+
   <h3 id="wiring">Putting it together: a WLED build, wired right</h3>
   <p>Follow two paths: the thick lines carry power directly to the strip, and the blue line carries data from the ESP32 through the level shifter. The shared ground is both the power return and the reference for the data signal.</p>
   <div class="legend"><span><i style="border-color:#c42b2b"></i>+5 V</span><span><i style="border-color:#1d2a2f"></i>GND</span><span><i style="border-color:#1f5fae"></i>data signal</span></div>
@@ -1753,6 +1837,9 @@
     { q: '150 pixels at full white, budgeting 60 mA per pixel. What 5 V strip supply allows about 20% margin?',
       o: ['5 V 2 A', '5 V 5 A', '5 V 10–12 A (≈ 9 A worst case + headroom)', '12 V 2 A'], a: 2,
       e: '150 × 60 mA = 9 A. With 20% margin, that comes to 10.8 A. A 12 A supply fits the estimate. The fuse and wiring still need their own sizing.', h: 'Multiply the pixel count by 0.060 A, then multiply by 1.2.' },
+    { q: 'Your 5 V supply reads 5.02 V with nothing connected. With the strip at full white, its input reads 4.4 V. What\'s the best explanation?',
+      o: ['The supply is faulty', 'Resistance in the wires and connectors drops voltage once current flows', 'The meter is wrong', 'The LEDs push voltage back into the supply'], a: 1,
+      e: 'V = I × R: at a few amps, a few tenths of an ohm in wires and connectors costs over half a volt. Measure at the load while it\'s running.', h: 'What changes between "nothing connected" and "full white"?' },
   ];
   </script>
 </section>
@@ -2587,6 +2674,7 @@
     <tr><td>ESP32 pins</td><td>Check your variant's input thresholds, output drive, pinout and ADC range. Don't assume a 3.3 V pin tolerates 5 V.</td><td><a href="#pullups">Go to section</a></td></tr>
     <tr><td>Dividers</td><td>Calculate for the highest input voltage. A load across the bottom resistor lowers the output.</td><td><a href="#dividers">Go to section</a></td></tr>
     <tr><td>Decoupling</td><td>Follow the datasheet. Keep the loop from capacitor to power pin and back through ground short.</td><td><a href="#decoupling">Go to section</a></td></tr>
+    <tr><td>Supply sag</td><td>A real supply is a perfect voltage plus a hidden resistor. Measure at the load, while it's running.</td><td><a href="#sag">Go to section</a></td></tr>
     <tr><td>LED strips</td><td>Feed + and GND directly from the supply, not through the controller. Check voltage at the far end under load. Fuse each positive feed.</td><td><a href="#budget">Go to section</a></td></tr>
     <tr><td>PSU sizing</td><td>Estimate maximum load and add margin. Use your strip's current spec. WLED's brightness limiter isn't a fuse.</td><td><a href="#budget">Go to section</a></td></tr>
     <tr><td>Regulators</td><td>LDO heat ≈ (V<sub>in</sub> − V<sub>out</sub>) × I. Buck input power ≈ output power ÷ efficiency.</td><td><a href="#regulators">Go to section</a></td></tr>
