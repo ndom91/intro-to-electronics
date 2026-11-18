@@ -108,6 +108,11 @@
   .num-in { width: 96px; font-family: var(--din); font-size: 18px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); min-height: 40px; }
   .predict { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
   .predict .q { padding: 0; font-weight: 600; font-size: 15px; }
+  svg .flow-halo { stroke: #cf5a0c; stroke-width: 10; fill: none; opacity: .16; stroke-linecap: round; stroke-linejoin: round; }
+  svg .flow { stroke: #cf5a0c; stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 12; opacity: .9; animation: flow-dash .7s linear infinite; }
+  @keyframes flow-dash { to { stroke-dashoffset: -14; } }
+  @media (prefers-reduced-motion: reduce) { svg .flow { animation: none; } }
+  .predict .opt { width: 100%; }
   .pwm-out { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; margin-top: 12px; }
   .meter-lcd { background: #dfe7dc; border: 2px solid #1d2a2f; border-radius: 10px; padding: 8px 14px; min-width: 150px; }
   .meter-lcd .mode { font-family: var(--din); font-size: 12px; color: var(--muted); }
@@ -492,6 +497,7 @@
   <a class="sub" href="#bjt">BJTs, briefly</a>
   <a class="sub" href="#pwm">PWM</a>
   <a class="sub" href="#flyback">Flyback diodes</a>
+  <a class="sub" href="#switch-off">Switch-off current</a>
   <a class="sub" href="#levels">Logic levels</a>
   <a href="#perfboard" data-sec="perfboard" data-quiz="perfboard"><span class="num">4</span>Perfboard &amp; datasheets</a>
   <a class="sub" href="#workflow">A perfboard workflow</a>
@@ -542,7 +548,7 @@
     <a href="#basics" data-quiz="basics"><span class="num">0</span>The mental model · 10 min</a>
     <a href="#resistors" data-quiz="resistors"><span class="num">1</span>Why that resistor? · 30 min</a>
     <a href="#power" data-quiz="power"><span class="num">2</span>Capacitors &amp; power · 35 min</a>
-    <a href="#transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs · 35 min</a>
+    <a href="#transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs · 45 min</a>
     <a href="#perfboard" data-quiz="perfboard"><span class="num">4</span>Perfboard &amp; datasheets · 25 min</a>
   </nav>
 
@@ -1846,7 +1852,7 @@
 
 <!-- ================================================================== CH 3 -->
 <section class="chapter" id="transistors">
-  <header class="chapter-head"><span class="kicker">Chapter 3: Transistors &amp; MOSFETs</span><h2>Switching real loads with a 3.3 V pin</h2><span class="time">35 min</span></header>
+  <header class="chapter-head"><span class="kicker">Chapter 3: Transistors &amp; MOSFETs</span><h2>Switching real loads with a 3.3 V pin</h2><span class="time">45 min</span></header>
 
   <div class="tldr">
     <span class="label">In short</span>
@@ -2217,6 +2223,143 @@
     <p><b>Needs one:</b> relays, DC motors, solenoids, pumps, fans you switch yourself, door locks. <b>Doesn't:</b> LEDs, LED strips, resistive heaters. Most relay <em>modules</em> already include the diode and a transistor. Bare relays don't.</p>
   </div>
 
+  <h3 id="switch-off">Where the current goes when a switch turns off</h3>
+  <p>The flyback diode above and the buck converter on your WLED board solve the same problem. Two rules explain both.</p>
+  <div class="grid2">
+    <div class="mini-card"><h4>A capacitor's voltage can't jump</h4><p>To change a cap's voltage, charge has to flow in or out, and that takes time. That's why a cap holds a rail up through a short dip. It's also why a cap shorted while charged dumps a huge current: it can't drop its voltage any other way.</p></div>
+    <div class="mini-card"><h4>An inductor's current can't jump</h4><p>A coil stores energy in the current flowing through it. Cut its path and it raises its voltage as high as it must to keep that current flowing. That's the spike that kills MOSFETs.</p></div>
+  </div>
+  <p>So whenever you switch off a coil, ask one question: <b>where will its current go?</b> Give it a path you chose, or it makes one through whatever breaks down first. The relay circuit gives it a diode loop that burns the energy off as heat. A buck converter gives it a diode loop that delivers the energy to the output.</p>
+
+  <div class="widget" id="w-buck">
+    <div class="widget-head"><h4>Follow the current in a buck converter</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">A 12 V to 5 V buck module, like the one on your WLED board. Its switch turns on and off 150,000 times a second. Pick a phase to see which loop the current takes.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#bk-duty": 42}'>5 V out (42 % duty)</button><button type="button" data-try='{"#bk-duty": 28}'>3.3 V out (28 % duty)</button><button type="button" data-try='{"#bk-duty": 75}'>9 V out (75 % duty)</button></div>
+    <div class="widget-body two">
+      <div class="controls">
+        <div class="ctl"><span class="row"><span>Phase</span></span>
+          <div class="seg" id="bk-phase"><button data-v="on" aria-pressed="true">Switch ON</button><button data-v="off">Switch OFF</button></div></div>
+        <div class="predict" id="bk-predict">
+          <p class="q">The switch just opened. The inductor's current can't stop instantly. Where does it go?</p>
+          <button class="opt" type="button" data-a="stop">It stops: the switch is open</button>
+          <button class="opt" type="button" data-a="back">Back through the switch</button>
+          <button class="opt" type="button" data-a="diode">Up through the diode, on into the load</button>
+        </div>
+        <label class="ctl"><span class="row"><span>Duty cycle (share of time the switch is on)</span><output id="bk-duty-o"></output></span><input type="range" id="bk-duty" min="10" max="90" step="1" value="42"></label>
+      </div>
+      <div>
+        <svg class="viz schematic" id="bk-svg" viewBox="0 0 400 230" role="img" aria-label="Buck converter: 12 V source, switch, inductor, diode to ground, output capacitor and load. The highlighted loop shows where current flows in the selected phase."><g id="bk-g"></g></svg>
+        <svg class="viz" id="bk-wave" viewBox="0 0 400 132" role="img" aria-label="Switch-node voltage and inductor current over three switching cycles"><g id="bk-axes"></g><g id="bk-shade"></g><path id="bk-v" fill="none" stroke="#1f5fae" stroke-width="2"/><path id="bk-i" fill="none" stroke="#cf5a0c" stroke-width="2.5"/></svg>
+        <p class="small muted" style="margin:4px 0 0">Blue: voltage where the switch, diode and inductor meet. Orange: inductor current. It ramps up and down but never stops.</p>
+      </div>
+    </div>
+    <div class="readouts">
+      <div class="readout"><div class="k">Output, ≈ 12 V × duty</div><div class="v" id="bk-vout">–</div></div>
+      <div class="readout"><div class="k">Switch on, each cycle</div><div class="v" id="bk-ton">–</div></div>
+      <div class="readout"><div class="k">Switch off, each cycle</div><div class="v" id="bk-toff">–</div></div>
+    </div>
+    <div class="verdict" id="bk-verdict"></div>
+  </div>
+  <script>
+  (() => {
+    const VIN = 12, F = 150e3, T = 1e6 / F, IOUT = 1, L = 33e-6;
+    const phaseSeg = $('#bk-phase'), dIn = $('#bk-duty'), pred = $('#bk-predict');
+    let predicted = false;
+    const box = { x: 44, y: 12, w: 318, h: 80 };
+    function schematic(phase, D) {
+      const on = phase === 'on', showOff = !on && predicted;
+      let g = `<path class="wire" d="M40,102 V50 H96 M140,50 H196 M268,50 H360 V95 M360,145 V190 H40 V138 M170,50 V112 M170,128 V190 M300,50 V113 M300,121 V190"/>
+        <circle cx="40" cy="120" r="18" fill="#fff" stroke="#1d2a2f" stroke-width="2"/>
+        <text x="40" y="115" text-anchor="middle" class="lbl-s">+</text><text x="40" y="133" text-anchor="middle" class="lbl-s">−</text>
+        <text x="40" y="212" text-anchor="middle" class="lbl-s">12 V in</text>
+        <circle cx="96" cy="50" r="3.5" fill="#1d2a2f"/><circle cx="140" cy="50" r="3.5" fill="#1d2a2f"/>
+        <path class="part" d="${on ? 'M96,50 L140,50' : 'M96,50 L134,26'}"/>
+        <text x="118" y="74" text-anchor="middle" class="lbl-s">switch</text>
+        <path class="part" d="M196,50 a9,9 0 0 1 18,0 a9,9 0 0 1 18,0 a9,9 0 0 1 18,0 a9,9 0 0 1 18,0"/>
+        <text x="232" y="30" text-anchor="middle" class="lbl-s">inductor</text>
+        <path d="M160,128 L180,128 L170,112 Z" fill="#1d2a2f"/><path class="part" d="M159,112 H181"/>
+        <text x="186" y="118" class="lbl-s">diode</text><text x="186" y="134" class="lbl-s">SS34</text>
+        <path class="part" d="M288,113 H312 M288,121 H312"/>
+        <text x="292" y="148" text-anchor="end" class="lbl-s">cap</text>
+        <text x="330" y="40" text-anchor="middle" class="lbl-b" fill="#1b7a4b">${(VIN * D).toFixed(1)} V</text>`;
+      const loop = d => `<path class="flow-halo" d="${d}"/><path class="flow" d="${d}"/>`;
+      if (on) g += loop('M40,102 V50 H360 V190 H40 V138');
+      else if (showOff) g += loop('M170,190 V50 H360 V190 H170');
+      else g += `<text x="232" y="96" text-anchor="middle" class="lbl-b" fill="#cf5a0c">?</text>`;
+      g += `<rect x="340" y="95" width="40" height="50" rx="6" fill="#fffbe6" stroke="#b98000"/><text x="360" y="124" text-anchor="middle" class="lbl-s">load</text>`;
+      $('#bk-g').innerHTML = g;
+    }
+    function wave(phase, D) {
+      const m = drawAxes($('#bk-axes'), box, [0, 3 * T], [-1, 13], [0, T, 2 * T, 3 * T], [0, 12], v => v ? +v.toFixed(1) + ' µs' : '0', v => v + ' V', '', '');
+      const mi = makeMap(box, [0, 3 * T], [0, 2.2]);
+      const ripple = (VIN - VIN * D) * D * (T * 1e-6) / L;
+      const V = [], I = [], sh = $('#bk-shade'); sh.innerHTML = '';
+      for (let k = 0; k < 3; k++) {
+        const t0 = k * T, t1 = t0 + D * T, t2 = t0 + T;
+        V.push([t0, 12], [t1, 12], [t1, -0.4], [t2, -0.4]);
+        I.push([t0, IOUT - ripple / 2], [t1, IOUT + ripple / 2], [t2, IOUT - ripple / 2]);
+        const [a, b] = phase === 'on' ? [t0, t1] : [t1, t2];
+        if (phase === 'on' || predicted) svgEl('rect', { x: m.x(a), y: box.y, width: m.x(b) - m.x(a), height: box.h, fill: '#cf5a0c', opacity: 0.1 }, sh);
+      }
+      $('#bk-v').setAttribute('d', pathFrom(m, V));
+      $('#bk-i').setAttribute('d', pathFrom(mi, I));
+    }
+    function update() {
+      const D = +dIn.value / 100, phase = segVal(phaseSeg);
+      $('#bk-duty-o').textContent = dIn.value + ' %';
+      $('#bk-vout').textContent = (VIN * D).toFixed(2) + ' V';
+      $('#bk-ton').textContent = (D * T).toFixed(1) + ' µs';
+      $('#bk-toff').textContent = ((1 - D) * T).toFixed(1) + ' µs';
+      pred.hidden = phase === 'on';
+      schematic(phase, D); wave(phase, D);
+      const el = $('#bk-verdict');
+      if (phase === 'on') verdict(el, 'ok', `<b>Switch ON for ${(D * T).toFixed(1)} µs:</b> 12 V pushes current through the switch and inductor into the load. The inductor resists the change, so the current ramps up gently while the inductor stores energy. The diode's stripe sits at 12 V, so it blocks.`);
+      else if (!predicted) verdict(el, 'warn', 'The switch is open. <b>Answer the question</b> on the left to see which loop the current takes.');
+      else verdict(el, 'ok', `<b>Switch OFF for ${((1 - D) * T).toFixed(1)} µs:</b> the inductor keeps its current flowing, so it pulls current up from ground through the diode and on into the load. It's the relay's flyback loop, except the energy feeds the load instead of turning into heat. The current ramps down until the switch closes again.`);
+    }
+    $$('.opt', pred).forEach(b => b.addEventListener('click', () => {
+      const a = b.dataset.a, el = $('#bk-verdict');
+      if (a === 'diode') {
+        predicted = true;
+        b.classList.add('right'); $$('.opt', pred).forEach(x => x.disabled = true);
+        setSeg(phaseSeg, 'off'); update();
+      } else {
+        b.classList.add('wrong'); b.disabled = true;
+        setSeg(phaseSeg, 'off'); update();
+        verdict(el, 'bad', a === 'stop'
+          ? '<b>Not quite.</b> An inductor\'s current can\'t drop to zero instantly. With no path, its voltage would spike, just like the relay without a diode. Try another answer.'
+          : '<b>Not quite.</b> The switch is open, so nothing flows through it. The current needs a different closed loop. Try another answer.');
+      }
+    }));
+    dIn.addEventListener('input', update); initSeg(phaseSeg, update);
+    $('[data-reset]', $('#w-buck')).addEventListener('click', () => {
+      predicted = false;
+      $$('.opt', pred).forEach(x => { x.disabled = false; x.classList.remove('right', 'wrong'); });
+      setTimeout(update);
+    });
+    update();
+  })();
+  </script>
+
+  <div class="table-wrap" data-scroll-label="Relay flyback compared with a buck converter"><table>
+    <thead><tr><th></th><th>Relay flyback diode</th><th>Buck converter diode</th></tr></thead>
+    <tbody>
+      <tr><td>When it conducts</td><td>Once, after each switch-off</td><td>Every cycle, 150,000+ times a second</td></tr>
+      <tr><td>Where the coil's energy goes</td><td>Heat in the coil and diode</td><td>Into the output cap and load</td></tr>
+      <tr><td>Diode to use</td><td>1N4148 or 1N4007: speed doesn't matter</td><td>Schottky (SS34, SS54): fast, only ~0.4 V lost</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Why 12 V × duty?</b> The inductor and cap smooth the switch node's 0/12 V square wave into its average, just as your multimeter averaged PWM. The buck's controller adjusts the duty all the time to hold 5 V as the load and input change. An LM2596 switches at a fixed 150 kHz. An MP1584 runs at up to 1.5 MHz, so it needs a much smaller inductor.</p>
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+    <span class="label">On the bench: find the loop on your buck module</span>
+    <ol>
+      <li>Find the inductor: usually the biggest part, a black block or a copper ring, marked something like <b>330</b> (33 µH).</li>
+      <li>Find the diode: a black part with a stripe, often marked <b>SS34</b>. The stripe faces the inductor, at the switch node.</li>
+      <li>Power the module from your bench supply at 12 V, set to 5 V out. With the supply off, clip your meter's probe to the diode's stripe end. Power up and read DC volts: close to 5 V. Your meter averages the switch node's square wave, just as it averaged PWM.</li>
+    </ol>
+    <p class="small">Use a clip, not a hand-held probe: a slip at the switch node can short it to the input and kill the module.</p>
+  </div>
+
   <p class="checkpoint">You can now switch any DC load. Last up: logic levels.</p>
   <h3 id="levels">Logic levels: will the strip see a HIGH?</h3>
   <p>A digital input doesn't read "above or below half". It has two thresholds. Above <b>V<sub>IH</sub></b> is guaranteed HIGH. Below <b>V<sub>IL</sub></b> is guaranteed LOW. In between, the chip may read either. Your signal must clear the right threshold with margin.</p>
@@ -2325,6 +2468,9 @@
     { q: 'An ESP32 pin outputs 3.3 V PWM at 40 % duty. What does a multimeter on DC volts read?',
       o: ['3.3 V', 'About 1.3 V', '0 V: meters can\'t read PWM', 'It flickers between 0 and 3.3 V'], a: 1,
       e: 'The meter averages: 3.3 V × 0.4 ≈ 1.3 V. The pin itself is only ever at 0 V or 3.3 V.', h: 'Average voltage = amplitude × duty cycle.' },
+    { q: 'In a buck converter, the switch has just opened. Why does there need to be a diode from ground to the inductor?',
+      o: ['To stop current flowing back into the 12 V supply', 'The inductor\'s current can\'t stop instantly, so it needs a loop to keep flowing', 'The diode is what drops 12 V down to 5 V', 'To protect against connecting the supply backwards'], a: 1,
+      e: 'Just like a relay coil, the inductor keeps its current flowing. The diode closes the loop through the load, so the stored energy reaches the output instead of becoming a voltage spike.', h: 'What can an inductor\'s current not do?' },
   ];
   </script>
 </section>
@@ -2680,6 +2826,7 @@
     <tr><td>Regulators</td><td>LDO heat ≈ (V<sub>in</sub> − V<sub>out</sub>) × I. Buck input power ≈ output power ÷ efficiency.</td><td><a href="#regulators">Go to section</a></td></tr>
     <tr><td>MOSFETs</td><td>Use maximum R<sub>DS(on)</sub> at a gate-to-source voltage your driver can guarantee. Check I² × R and cooling.</td><td><a href="#mosfet">Go to section</a></td></tr>
     <tr><td>Coils</td><td>For a DC relay on a low-side switch, put the flyback diode across the coil, stripe toward +.</td><td><a href="#flyback">Go to section</a></td></tr>
+    <tr><td>Switch-off</td><td>A coil's current can't stop instantly. Give it a loop: a flyback diode burns the energy off, a buck's diode delivers it to the load.</td><td><a href="#switch-off">Go to section</a></td></tr>
     <tr><td>3.3 V → 5 V data</td><td>74AHCT125 or 74HCT245 (the "T" matters). Not BSS138 boards for LEDs.</td><td><a href="#levels">Go to section</a></td></tr>
     <tr><td>Ground</td><td>Everything that shares a signal shares a ground. Ground wires as thick as the + wires.</td><td><a href="#basics">Go to section</a></td></tr>
     <tr><td>Capacitors</td><td>Electrolytic stripe = negative (tantalum stripe = +). Rate ≥ 1.5× the rail. Ceramics lose capacitance under DC bias.</td><td><a href="#caps">Go to section</a></td></tr>
