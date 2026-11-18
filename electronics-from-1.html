@@ -113,6 +113,7 @@
   @keyframes flow-dash { to { stroke-dashoffset: -14; } }
   @media (prefers-reduced-motion: reduce) { svg .flow { animation: none; } }
   .predict .opt { width: 100%; }
+  .predict[hidden] { display: none; }
   .pwm-out { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; margin-top: 12px; }
   .meter-lcd { background: #dfe7dc; border: 2px solid #1d2a2f; border-radius: 10px; padding: 8px 14px; min-width: 150px; }
   .meter-lcd .mode { font-family: var(--din); font-size: 12px; color: var(--muted); }
@@ -1763,7 +1764,7 @@
     <span class="label">The rule: measure at the load, while it's running</span>
     <p>A reading at the supply with nothing connected only proves the supply can make 5 V. To see what your circuit gets, put the probes on the load's own power pins while it's doing its hardest work: full white, WiFi on, motor stalled.</p>
   </div>
-  <p><b>You've met this model before.</b> The loaded voltage divider in <a href="#dividers">Chapter 1</a> is the same story. From its output, a 33 kΩ / 10 kΩ divider on 12 V looks like a 2.8 V source with about 7.7 kΩ hidden inside (the two resistors in parallel). A 1 kΩ load drags it down to about 0.3 V. The voltage drop along an LED strip is the same story too.</p>
+  <p><b>You've met this model before.</b> The loaded voltage divider in <a href="#dividers">Chapter 1</a> is the same story. From its output, a 33 kΩ / 10 kΩ divider on 12 V looks like a 2.8 V source with about 7.7 kΩ hidden inside (the two resistors in parallel). A 1 kΩ load drags it down to about 0.3 V. Voltage drop along an LED strip works the same way: every length of copper is a small hidden resistor.</p>
   <p class="small muted">Engineers call this a <b>Thévenin equivalent</b>: seen from the load, any source, however complicated, behaves like one voltage plus one resistor.</p>
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench: measure your wire's hidden resistance</span>
@@ -2142,7 +2143,7 @@
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
     <ol>
-      <li>Set an ESP32 pin to 25 % PWM: <code>analogWrite(pin, 64)</code> in Arduino, or an analog output at 25 % brightness in WLED.</li>
+      <li>Set an ESP32 pin to 25 % PWM with <code>analogWrite(pin, 64)</code> in Arduino. WLED works too, but its gamma correction shifts the duty, so the numbers won't match exactly.</li>
       <li>Put your multimeter on DC volts across the pin and GND. Expect about 0.8 V.</li>
       <li>Set 100 %. Now it reads 3.3 V, because the pin has stopped switching.</li>
     </ol>
@@ -2314,7 +2315,7 @@
       schematic(phase, D); wave(phase, D);
       const el = $('#bk-verdict');
       if (phase === 'on') verdict(el, 'ok', `<b>Switch ON for ${(D * T).toFixed(1)} µs:</b> 12 V pushes current through the switch and inductor into the load. The inductor resists the change, so the current ramps up gently while the inductor stores energy. The diode's stripe sits at 12 V, so it blocks.`);
-      else if (!predicted) verdict(el, 'warn', 'The switch is open. <b>Answer the question</b> on the left to see which loop the current takes.');
+      else if (!predicted) verdict(el, 'warn', 'The switch is open. <b>Answer the question</b> first to see which loop the current takes.');
       else verdict(el, 'ok', `<b>Switch OFF for ${((1 - D) * T).toFixed(1)} µs:</b> the inductor keeps its current flowing, so it pulls current up from ground through the diode and on into the load. It's the relay's flyback loop, except the energy feeds the load instead of turning into heat. The current ramps down until the switch closes again.`);
     }
     $$('.opt', pred).forEach(b => b.addEventListener('click', () => {
@@ -2346,7 +2347,7 @@
     <tbody>
       <tr><td>When it conducts</td><td>Once, after each switch-off</td><td>Every cycle, 150,000+ times a second</td></tr>
       <tr><td>Where the coil's energy goes</td><td>Heat in the coil and diode</td><td>Into the output cap and load</td></tr>
-      <tr><td>Diode to use</td><td>1N4148 or 1N4007: speed doesn't matter</td><td>Schottky (SS34, SS54): fast, only ~0.4 V lost</td></tr>
+      <tr><td>Diode to use</td><td>1N4148 or 1N4007: speed doesn't matter</td><td>Schottky (SS34, SS54): fast, only ~0.4&nbsp;V lost</td></tr>
     </tbody>
   </table></div>
   <p><b>Why 12 V × duty?</b> The inductor and cap smooth the switch node's 0/12 V square wave into its average, just as your multimeter averaged PWM. The buck's controller adjusts the duty all the time to hold 5 V as the load and input change. An LM2596 switches at a fixed 150 kHz. An MP1584 runs at up to 1.5 MHz, so it needs a much smaller inductor.</p>
@@ -2355,9 +2356,10 @@
     <ol>
       <li>Find the inductor: usually the biggest part, a black block or a copper ring, marked something like <b>330</b> (33 µH).</li>
       <li>Find the diode: a black part with a stripe, often marked <b>SS34</b>. The stripe faces the inductor, at the switch node.</li>
-      <li>Power the module from your bench supply at 12 V, set to 5 V out. With the supply off, clip your meter's probe to the diode's stripe end. Power up and read DC volts: close to 5 V. Your meter averages the switch node's square wave, just as it averaged PWM.</li>
+      <li>Power the module at 12 V from your bench supply, with its output set to 5 V. Turn the supply off.</li>
+      <li>Clip the black lead to GND and the red lead to the diode's stripe end. Power up and read DC volts: close to 5 V. Your meter averages the switch node's square wave, just as it averaged PWM.</li>
     </ol>
-    <p class="small">Use a clip, not a hand-held probe: a slip at the switch node can short it to the input and kill the module.</p>
+    <p class="small">Use clip leads, not hand-held probes. A slip at the switch node can short it to the input and kill the module.</p>
   </div>
 
   <p class="checkpoint">You can now switch any DC load. Last up: logic levels.</p>
