@@ -104,6 +104,18 @@
   .heatbars div { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 10px; font-family: var(--din); font-size: 16px; }
   .heatbars i { display: block; height: 16px; border-radius: 3px; background: var(--ink); }
   @media (max-width: 640px) { .example, .vir { grid-template-columns: 1fr; } .example svg { max-width: 300px; } }
+  /* ---------- PWM lesson ---------- */
+  .num-in { width: 96px; font-family: var(--din); font-size: 18px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); min-height: 40px; }
+  .predict { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+  .predict .q { padding: 0; font-weight: 600; font-size: 15px; }
+  .pwm-out { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; margin-top: 12px; }
+  .meter-lcd { background: #dfe7dc; border: 2px solid #1d2a2f; border-radius: 10px; padding: 8px 14px; min-width: 150px; }
+  .meter-lcd .mode { font-family: var(--din); font-size: 12px; color: var(--muted); }
+  .meter-lcd .reading { font-family: var(--din); font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; color: #1d2a2f; }
+  @keyframes pwm-flicker { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
+  .flicker { animation: pwm-flicker .16s steps(1) infinite; }
+  @media (prefers-reduced-motion: reduce) { .flicker { animation: none; } }
+
   /* ---------- weight 1: "In short" (the key rule) ---------- */
   .tldr { background: var(--ink); color: #e9f0ee; border-radius: var(--radius); padding: 20px 24px; margin: 0 0 32px; max-width: none !important; }
   .tldr .label { display: block; font-family: var(--din); font-size: 15px; color: #9ec5f0; margin-bottom: 6px; }
@@ -477,6 +489,7 @@
   <a href="#transistors" data-sec="transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs</a>
   <a class="sub" href="#mosfet">MOSFET as a switch</a>
   <a class="sub" href="#bjt">BJTs, briefly</a>
+  <a class="sub" href="#pwm">PWM</a>
   <a class="sub" href="#flyback">Flyback diodes</a>
   <a class="sub" href="#levels">Logic levels</a>
   <a href="#perfboard" data-sec="perfboard" data-quiz="perfboard"><span class="num">4</span>Perfboard &amp; datasheets</a>
@@ -528,7 +541,7 @@
     <a href="#basics" data-quiz="basics"><span class="num">0</span>The mental model · 10 min</a>
     <a href="#resistors" data-quiz="resistors"><span class="num">1</span>Why that resistor? · 30 min</a>
     <a href="#power" data-quiz="power"><span class="num">2</span>Capacitors &amp; power · 30 min</a>
-    <a href="#transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs · 25 min</a>
+    <a href="#transistors" data-quiz="transistors"><span class="num">3</span>Transistors &amp; MOSFETs · 35 min</a>
     <a href="#perfboard" data-quiz="perfboard"><span class="num">4</span>Perfboard &amp; datasheets · 25 min</a>
   </nav>
 
@@ -536,7 +549,7 @@
     <div><b>Start with a question</b>Why that resistor? Read <a href="#ohms-law">one worked loop</a>, then <a href="#leds">size an LED resistor</a>. Building hardware? Jump to <a href="#workflow">the perfboard workflow</a>.</div>
     <div><b>Predict, then try</b>Before moving a slider, say what you expect to change and why. Use the widget to check your reasoning; it models a circuit, not a specific part.</div>
     <div><b>Check on the bench</b>Use a low-voltage DC supply and a multimeter. Compare one measurement with your prediction before changing anything else.</div>
-    <div><b>Come back tomorrow</b>Try the self-check without the notes. Four of five on the first try lights up the chapter. Revisit anything you couldn't explain.</div>
+    <div><b>Come back tomorrow</b>Try the self-check without the notes. Miss no more than one on the first try and the chapter lights up. Revisit anything you couldn't explain.</div>
   </div>
 </section>
 
@@ -1746,7 +1759,7 @@
 
 <!-- ================================================================== CH 3 -->
 <section class="chapter" id="transistors">
-  <header class="chapter-head"><span class="kicker">Chapter 3: Transistors &amp; MOSFETs</span><h2>Switching real loads with a 3.3 V pin</h2><span class="time">25 min</span></header>
+  <header class="chapter-head"><span class="kicker">Chapter 3: Transistors &amp; MOSFETs</span><h2>Switching real loads with a 3.3 V pin</h2><span class="time">35 min</span></header>
 
   <div class="tldr">
     <span class="label">In short</span>
@@ -1911,6 +1924,136 @@
       <tr><td>Mains or AC</td><td>A relay module or SSR. Don't build that on perfboard.</td></tr>
     </tbody>
   </table></div>
+
+  <h3 id="pwm">PWM: dimming by switching fast</h3>
+  <p>Everything so far has used steady voltages. Most of what an ESP32 does is <em>switch</em> pins. <b>PWM</b> (pulse-width modulation) is the most common pattern: the pin flips between fully off and fully on, thousands of times a second. It's how WLED dims an analog 12 V strip through a MOSFET, and how <code>analogWrite()</code> seems to output "1.65 V".</p>
+  <p>Three numbers describe a PWM signal, and each one changes something different:</p>
+  <ul>
+    <li><b>Amplitude:</b> how high it goes. 3.3 V at an ESP32 pin, 12 V across a MOSFET-switched strip.</li>
+    <li><b>Frequency:</b> how many on-off cycles per second. LED dimming typically uses somewhere between 1 and 20 kHz.</li>
+    <li><b>Duty cycle:</b> the share of each cycle spent high. At 25 % duty, the pin is high a quarter of the time.</li>
+  </ul>
+  <div class="formula">average voltage = amplitude × duty cycle</div>
+  <p>The key idea: the pin is <b>never actually at the average</b>. It's at 0 V or at 3.3 V. A dimmed LED isn't getting less voltage. It gets full voltage for less of the time, and your eye averages the flashes.</p>
+
+  <div class="widget" id="w-pwm">
+    <div class="widget-head"><h4>Predict the multimeter</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">A multimeter on DC volts shows the <em>average</em>. An oscilloscope shows what the pin actually does over time. Guess the meter reading first, then measure.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#pwm-amp": "3.3", "#pwm-duty": 25, "#pwm-f": "1000"}'>25 % of 3.3 V</button><button type="button" data-try='{"#pwm-amp": "12", "#pwm-duty": 50, "#pwm-f": "1000"}'>A 12 V strip at 50 %</button><button type="button" data-try='{"#pwm-amp": "3.3", "#pwm-duty": 50, "#pwm-f": "50"}'>Too slow: 50 Hz</button></div>
+    <div class="widget-body two">
+      <div class="controls">
+        <div class="ctl"><span class="row"><span>Amplitude (how high it switches)</span></span>
+          <div class="seg" id="pwm-amp"><button data-v="3.3" aria-pressed="true">3.3 V pin</button><button data-v="5">5 V</button><button data-v="12">12 V strip</button></div></div>
+        <label class="ctl"><span class="row"><span>Duty cycle</span><output id="pwm-duty-o"></output></span><input type="range" id="pwm-duty" min="0" max="100" step="5" value="25"></label>
+        <div class="ctl"><span class="row"><span>Frequency</span></span>
+          <div class="seg" id="pwm-f"><button data-v="50">50 Hz</button><button data-v="1000" aria-pressed="true">1 kHz</button><button data-v="20000">20 kHz</button></div></div>
+        <div class="predict">
+          <label class="q" for="pwm-guess">Your guess: what will the multimeter read?</label>
+          <div class="btn-row"><input class="num-in" type="number" id="pwm-guess" min="0" max="12" step="0.01" inputmode="decimal" placeholder="e.g. 1.5"><span>V</span><button class="btn suggested" type="button" id="pwm-measure">Measure</button></div>
+        </div>
+      </div>
+      <div>
+        <svg class="viz" id="pwm-scope" viewBox="0 0 400 210" role="img" aria-label="Oscilloscope view of the PWM signal, with the multimeter's average marked">
+          <g id="pwm-axes"></g>
+          <path id="pwm-wave" fill="none" stroke="#1f5fae" stroke-width="2.5"/>
+          <path id="pwm-avg" fill="none" stroke="#1d2a2f" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <path d="M54,29 H78" stroke="#1d2a2f" stroke-width="1.5" stroke-dasharray="6 4"/><text id="pwm-avg-t" x="84" y="33" class="lbl-s" fill="#1d2a2f"></text>
+          <g id="pwm-cover"><rect x="44" y="14" width="342" height="160" fill="#f6f8f7"/><text x="215" y="88" text-anchor="middle" class="lbl">Scope hidden until you measure</text><text x="215" y="108" text-anchor="middle" class="lbl-s" id="pwm-cover-t"></text></g>
+        </svg>
+        <div class="pwm-out">
+          <svg viewBox="0 0 70 70" style="width:70px" aria-hidden="true">
+            <defs><filter id="pwm-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+            <g id="pwm-led"><circle cx="35" cy="34" r="24" fill="#f5c211" filter="url(#pwm-blur)" id="pwm-halo"/><path d="M22,50 V30 a13,13 0 0 1 26,0 V50 Z" fill="#f5c211" id="pwm-dome" stroke="#1d2a2f" stroke-width="1.5"/></g>
+            <line x1="18" y1="50" x2="52" y2="50" stroke="#1d2a2f" stroke-width="2"/>
+          </svg>
+          <div class="meter-lcd" aria-live="polite"><div class="mode">MULTIMETER · DC V</div><div class="reading" id="pwm-meter">– – –</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="readouts">
+      <div class="readout"><div class="k">One cycle (period)</div><div class="v" id="pwm-period">–</div></div>
+      <div class="readout"><div class="k">High for, each cycle</div><div class="v" id="pwm-high">–</div></div>
+      <div class="readout"><div class="k">Peak (what a scope shows)</div><div class="v" id="pwm-peak">–</div></div>
+    </div>
+    <div class="verdict" id="pwm-verdict"></div>
+  </div>
+  <script>
+  (() => {
+    const ampSeg = $('#pwm-amp'), fSeg = $('#pwm-f'), dIn = $('#pwm-duty'), guess = $('#pwm-guess'), btn = $('#pwm-measure');
+    const box = { x: 44, y: 14, w: 342, h: 160 };
+    let revealed = false;
+    function update() {
+      const A = +segVal(ampSeg), f = +segVal(fSeg), D = +dIn.value / 100, T = 1 / f, avg = A * D;
+      $('#pwm-duty-o').textContent = Math.round(D * 100) + ' %';
+      $('#pwm-period').textContent = si(T, 's', 2);
+      $('#pwm-high').textContent = D === 0 ? '0 s' : si(D * T, 's', 2);
+      $('#pwm-peak').textContent = (D === 0 ? 0 : A) + ' V';
+      // scope: four cycles
+      const m = drawAxes($('#pwm-axes'), box, [0, 4 * T], [0, A * 1.25], [0, T, 2 * T, 3 * T, 4 * T], [0, A], v => v === 0 ? '0' : si(v, 's', 2), v => v + ' V', 'time', '');
+      const pts = [];
+      for (let k = 0; k < 4; k++) {
+        const t0 = k * T, t1 = t0 + D * T;
+        if (D === 0) { pts.push([t0, 0], [t0 + T, 0]); continue; }
+        if (D === 1) { pts.push([t0, A], [t0 + T, A]); continue; }
+        pts.push([t0, 0], [t0, A], [t1, A], [t1, 0], [t0 + T, 0]);
+      }
+      $('#pwm-wave').setAttribute('d', pathFrom(m, pts));
+      $('#pwm-avg').setAttribute('d', pathFrom(m, [[0, avg], [4 * T, avg]]));
+      $('#pwm-avg-t').textContent = `average, which is what the meter shows: ${avg.toFixed(2)} V`;
+      $('#pwm-cover-t').textContent = `The pin switches between 0 V and ${A} V, high ${Math.round(D * 100)} % of the time.`;
+      $('#pwm-cover').style.display = revealed ? 'none' : '';
+      $('#pwm-meter').textContent = revealed ? avg.toFixed(2) + ' V' : '– – –';
+      // the LED: brightness follows duty; visible flicker at 50 Hz
+      $('#pwm-halo').setAttribute('opacity', (0.85 * D).toFixed(2));
+      $('#pwm-dome').setAttribute('fill-opacity', (0.2 + 0.8 * D).toFixed(2));
+      $('#pwm-led').classList.toggle('flicker', f === 50 && D > 0 && D < 1);
+      btn.textContent = revealed ? 'Hide and guess again' : 'Measure';
+      explain(A, f, D, avg);
+    }
+    function explain(A, f, D, avg) {
+      const el = $('#pwm-verdict');
+      if (!revealed) { el.hidden = true; return; }
+      el.hidden = false;
+      const g = parseFloat(guess.value);
+      let head, kind = 'ok';
+      if (isNaN(g)) head = `<b>The meter reads ${avg.toFixed(2)} V.</b>`;
+      else if (Math.abs(g - avg) <= Math.max(0.1, A * 0.04)) head = `<b>Spot on: ${avg.toFixed(2)} V.</b>`;
+      else if (Math.abs(g - A) < 0.05 && D < 1) { kind = 'warn'; head = `<b>Not ${A} V: the meter reads ${avg.toFixed(2)} V.</b> The pin does reach ${A} V, but a DC meter averages over many cycles, so it never shows the peaks.`; }
+      else { kind = 'warn'; head = `<b>The meter reads ${avg.toFixed(2)} V, not ${g} V.</b>`; }
+      let body = D === 0 || D === 1
+        ? ` At ${D === 0 ? '0' : '100'} % the pin isn't switching at all: it's plain DC, so the meter and the scope agree.`
+        : ` That's ${A} V × ${Math.round(D * 100)} % = ${avg.toFixed(2)} V. Yet the scope shows the pin is never at ${avg.toFixed(2)} V. It's always at 0 V or ${A} V.`;
+      if (f === 50 && D > 0 && D < 1) { kind = 'warn'; body += ' <b>At 50 Hz the LED visibly flickers</b>, phone cameras show stripes, and cheap meters can give a jumpy reading. Use 1 kHz or more for lighting.'; }
+      if (f === 20000 && D > 0 && D < 1) body += ' 20 kHz is above human hearing, which matters for motors and coils that would otherwise whine.';
+      verdict(el, kind, head + body);
+    }
+    btn.addEventListener('click', () => {
+      if (revealed) { revealed = false; guess.value = ''; update(); guess.focus(); return; }
+      revealed = true; update();
+    });
+    guess.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); revealed = true; update(); } });
+    guess.addEventListener('input', () => { if (revealed) update(); });
+    $('[data-reset]', $('#w-pwm')).addEventListener('click', () => { revealed = false; guess.value = ''; });
+    initSeg(ampSeg, update); initSeg(fSeg, update); dIn.addEventListener('input', update);
+    update();
+  })();
+  </script>
+  <div class="callout tip">
+    <span class="label">Why PWM keeps the MOSFET cool</span>
+    <p>In a PWM circuit the MOSFET is either fully on (tiny I² × R heat) or fully off (no current at all). Dimming by holding it half-on instead would turn it into a heater, which is the IRF540N problem from earlier in this chapter.</p>
+  </div>
+  <div class="callout warn">
+    <span class="label">Your meter averages every busy signal, not just PWM</span>
+    <p>A WS2812 data line isn't PWM, but it switches fast too, so a meter shows its average. That's why a <em>working</em> data pin can read 1–2 V. To see what a fast signal really does, you need a scope or a cheap logic analyzer.</p>
+  </div>
+  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+    <span class="label">On the bench</span>
+    <ol>
+      <li>Set an ESP32 pin to 25 % PWM: <code>analogWrite(pin, 64)</code> in Arduino, or an analog output at 25 % brightness in WLED.</li>
+      <li>Put your multimeter on DC volts across the pin and GND. Expect about 0.8 V.</li>
+      <li>Set 100 %. Now it reads 3.3 V, because the pin has stopped switching.</li>
+    </ol>
+  </div>
 
   <h3 id="flyback">Flyback diodes: coils fight back</h3>
   <p><b>Switch on:</b> current flows from + through the relay coil and transistor to ground. The coil stores energy in its magnetic field. A diode across the coil with its <b>stripe (cathode) toward +</b> is reverse-biased, so it doesn't short the supply.</p>
@@ -2092,6 +2235,9 @@
     { q: 'A BJT switch needs about 6 mA of base current. With a 3.3 V GPIO and 0.7 V across base–emitter, which resistor is the closest below the calculated value?',
       o: ['10 kΩ', '4.7 kΩ', '390 Ω', '10 Ω'], a: 2,
       e: '(3.3 − 0.7) ÷ 0.006 ≈ 433 Ω. Of these choices, 390 Ω is closest below it, so it gives slightly more than 6 mA. Check that the GPIO can supply it.', h: 'Subtract the base–emitter voltage before applying Ohm\'s law to the resistor.' },
+    { q: 'An ESP32 pin outputs 3.3 V PWM at 40 % duty. What does a multimeter on DC volts read?',
+      o: ['3.3 V', 'About 1.3 V', '0 V: meters can\'t read PWM', 'It flickers between 0 and 3.3 V'], a: 1,
+      e: 'The meter averages: 3.3 V × 0.4 ≈ 1.3 V. The pin itself is only ever at 0 V or 3.3 V.', h: 'Average voltage = amplitude × duty cycle.' },
   ];
   </script>
 </section>
@@ -2450,6 +2596,7 @@
     <tr><td>Ground</td><td>Everything that shares a signal shares a ground. Ground wires as thick as the + wires.</td><td><a href="#basics">Go to section</a></td></tr>
     <tr><td>Capacitors</td><td>Electrolytic stripe = negative (tantalum stripe = +). Rate ≥ 1.5× the rail. Ceramics lose capacitance under DC bias.</td><td><a href="#caps">Go to section</a></td></tr>
     <tr><td>USB-C power</td><td>A separate 5.1 kΩ from each CC pin to GND, or chargers send nothing.</td><td><a href="#spotter">Go to section</a></td></tr>
+    <tr><td>PWM</td><td>Average = amplitude × duty. A meter shows the average; the pin is only ever fully on or fully off. Use 1 kHz+ for lighting.</td><td><a href="#pwm">Go to section</a></td></tr>
     <tr><td>Measuring current</td><td>Meter in series, red lead in the rated current jack. Return the lead to V and select volts afterward.</td><td><a href="#debugging">Go to section</a></td></tr>
   </tbody></table></div>
 
@@ -2479,7 +2626,6 @@
   // ---------- progress store ----------
   const CHAPTERS = ['basics', 'resistors', 'power', 'transistors', 'perfboard'];
   const NEXT = { basics: ['#resistors', 'Next chapter'], resistors: ['#power', 'Next chapter'], power: ['#transistors', 'Next chapter'], transistors: ['#perfboard', 'Next chapter'], perfboard: ['#cheatsheet', 'Open the cheat sheet'] };
-  const PASS = 4;
   const store = {
     get() { try { return JSON.parse(localStorage.getItem('elec-from-1') || '{}'); } catch { return {}; } },
     set(v) { try { localStorage.setItem('elec-from-1', JSON.stringify(v)); } catch {} },
@@ -2523,7 +2669,7 @@
     const firstTry = () => results.filter(r => r === 'right').length;
     function paint() {
       dots.forEach((d, k) => { d.className = results[k] || (k === i && results.length < qs.length ? 'cur' : ''); });
-      status.textContent = done[id] ? 'Passed ✓' : `${PASS} of ${qs.length} right first try passes`;
+      status.textContent = done[id] ? 'Passed ✓' : `${qs.length - 1} of ${qs.length} right first try passes`;
       status.classList.toggle('all', !!done[id]);
     }
     function show() {
@@ -2553,12 +2699,12 @@
       paint();
     }
     function summary() {
-      const right = firstTry(), passed = right >= PASS;
+      const right = firstTry(), passed = right >= qs.length - 1;
       if (passed && !done[id]) { done[id] = true; store.set(done); refreshProgress(); }
       const all = CHAPTERS.every(c => done[c]);
       const msg = passed
         ? (all ? 'Chapter passed, and that was the last one. Scroll to the top: the circuit is complete.' : 'Chapter passed. Its part of the circuit at the top is now green.')
-        : `You need ${PASS} to pass. The hints from your misses point at what to reread.`;
+        : `You need ${qs.length - 1} to pass. The hints from your misses point at what to reread.`;
       const [href, label] = NEXT[id];
       body.innerHTML = `<div class="quiz-summary" tabindex="-1"><div class="big">${right} of ${qs.length} right first try</div><p>${msg}</p><div class="q-nav"><button class="btn" type="button" data-retry>Retry chapter</button>${passed ? `<a class="btn suggested" href="${href}">${label}</a>` : ''}</div></div>`;
       $('[data-retry]', body).addEventListener('click', () => { i = 0; results = []; show(); $('.q-text', body).focus(); });
