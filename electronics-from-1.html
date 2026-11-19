@@ -466,7 +466,7 @@
   <button class="btn menu-btn" id="menu-btn" aria-controls="toc" aria-expanded="false">☰ Chapters</button>
   <div>
     <div class="title">Electronics, from 1</div>
-    <div class="subtitle">An interactive field guide for people who've already soldered something</div>
+    <div class="subtitle">An interactive field guide for beginners</div>
   </div>
   <div class="spacer"></div>
   <div class="progress" id="progress" role="img" aria-label="0 of 5 self-checks passed"><span class="cells"><i></i><i></i><i></i><i></i><i></i></span><span><b id="progress-n">0</b> / 5<span class="label-long"> self-checks passed</span></span></div>
@@ -514,7 +514,7 @@
 <!-- ================================================================== START -->
 <section class="hero" id="start">
   <h1>Electronics, from 1</h1>
-  <p class="lede">You've built a WLED controller, wired a buck converter and designed a PCB. This guide fills in the <em>why</em>: why that resistor is there, why the cap goes there, why the MOSFET gets hot, and how to stop fighting perfboard.</p>
+  <p class="lede">A handful of rules explain most circuits. This guide teaches them with examples from one real project: an ESP32 microcontroller running WLED, a popular open-source app for LED strips. You'll learn <em>why</em> each part is there: why an LED needs a resistor, why a capacitor sits next to a chip, why a MOSFET (an electronic switch) gets hot. You'll also learn to build it all on perfboard, a board of holes you solder parts into. You don't need to have built anything before.</p>
 
   <div class="hero-map">
     <svg viewBox="0 0 880 270" role="group" aria-label="The guide as a circuit. Each chapter is one component. Pass a chapter's self-check to light it up.">
@@ -724,7 +724,7 @@
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench: see Rule 3 happen</span>
     <ol>
-      <li>Set your bench supply to 5 V with a 100 mA limit. Connect a 1 kΩ resistor. Predict the current, then check for about 5 mA.</li>
+      <li>Set a bench supply to 5 V with a 100 mA limit. Connect a 1 kΩ resistor. Predict the current, then check for about 5 mA.</li>
       <li>Turn the output off. Swap in a 100 Ω resistor and lower the current limit to 20 mA. At 5 V the resistor would draw 50 mA. What voltage would keep it at 20 mA?</li>
       <li>Enable the output. The CC light should come on and the voltage should fall to about 2 V: 0.020 A × 100 Ω.</li>
     </ol>
@@ -736,7 +736,7 @@
     { q: 'Your 5 V / 10 A supply powers an ESP32 that draws 200 mA. How much current leaves the supply?',
       o: ['10 A, that\'s the rating', '200 mA', 'Somewhere in between, depending on the supply', '5 A, half the rating'], a: 1,
       e: 'At 5 V the load draws 200 mA. The 10 A rating tells you how much the supply can deliver, not how much it will deliver here.', h: 'Which number describes what the load actually draws at 5 V?' },
-    { q: 'You swap your 5 V 3 A supply for a 5 V 20 A one. What happens to your ESP32 project?',
+    { q: 'An ESP32 project runs from a 5 V 3 A supply. You swap it for a 5 V 20 A one. What happens?',
       o: ['It gets damaged by the extra current', 'Nothing changes: it still draws what it needs', 'It runs faster', 'You need a bigger resistor in series'], a: 1,
       e: 'If both supplies hold 5 V, normal operation is unchanged. The larger supply has more capacity, including during a fault, so wiring and fuses still matter.', h: 'What changed: the output voltage or the maximum available current?' },
     { q: 'You measure 5.0 V at the start of an LED strip and 4.3 V at the far end at full white. Where did 0.7 V go?',
@@ -891,7 +891,7 @@
   </div>
   <div class="callout warn">
     <span class="label">ESP32 pin limits</span>
-    <p>When a GPIO supplies the LED, use the pin's output voltage under load, not an assumed 5 V. A 3.3 V ESP32 pin can droop as current rises. Check its datasheet for output voltage and drive limits at your chosen current. If the pin can't supply it directly, use a <a href="#transistors">transistor</a>.</p>
+    <p>When a GPIO (one of the microcontroller's input/output pins) supplies the LED, use the pin's output voltage under load, not an assumed 5 V. A 3.3 V ESP32 pin can droop as current rises. Check its datasheet for output voltage and drive limits at your chosen current. If the pin can't supply it directly, use a <a href="#transistors">transistor</a>.</p>
   </div>
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
@@ -1371,7 +1371,7 @@
     <ul>
       <li>A capacitor is a <b>tiny local reservoir</b>. It covers sudden current demand that long wires can't deliver fast enough.</li>
       <li>Give fast current spikes a short path from the <b>nearby capacitor to the chip and back</b>. Follow the chip's datasheet for values and layout.</li>
-      <li>A linear regulator loses roughly <b>(input voltage − output voltage) × current</b> as heat. A buck often wastes less because it draws less current on the higher-voltage side.</li>
+      <li>A linear regulator loses roughly <b>(input voltage − output voltage) × current</b> as heat. A buck converter (a switching regulator) often wastes less because it draws less current on the higher-voltage side.</li>
       <li>Size the supply for the expected maximum load plus margin. Size the power wires and fuses separately.</li>
     </ul>
   </div>
@@ -1486,7 +1486,7 @@
         <tr><td><b>Ceramic</b> (MLCC, the little beige/brown ones)</td><td>Decoupling, filtering, 1 pF–100 µF</td><td>Loses capacitance under DC voltage. A "10 µF 6.3 V" 0603 at 5 V can be ~3 µF. Pick a higher voltage rating or bigger package.</td></tr>
         <tr><td><b>Aluminium electrolytic</b> (the cans)</td><td>Bulk: 10–10,000 µF</td><td><b>Polarised. Stripe = negative.</b> Reversed, it heats, bulges, and can vent. Rate it ≥ 1.5× your rail (10 V+ for 5 V, 25 V for 12 V).</td></tr>
         <tr><td><b>Tantalum</b></td><td>Compact bulk</td><td>Polarised, and the stripe marks <b>+</b>: the <em>opposite</em> of electrolytics. Can fail short and on fire on a stiff supply. Avoid on hobby power rails.</td></tr>
-        <tr><td><b>Film</b></td><td>Audio, timing, mains</td><td>Big for their value. Rarely needed in your projects.</td></tr>
+        <tr><td><b>Film</b></td><td>Audio, timing, mains</td><td>Big for their value. Rarely needed in projects like this one.</td></tr>
       </tbody>
     </table></div>
   </details>
@@ -1691,7 +1691,7 @@
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
     <ol>
-      <li>Power a short section from a correctly rated bench supply, driven by your WLED controller set to white. Compare full white with half brightness. Divide the strip's current (excluding the controller) by the pixel count. Note whether WLED's limiter was active.</li>
+      <li>Power a short section from a correctly rated bench supply, driven by a WLED controller set to white. Compare full white with half brightness. Divide the strip's current (excluding the controller) by the pixel count. Note whether WLED's limiter was active.</li>
       <li>At full white, measure between the strip's + and GND pads at the input, then at the far end. The difference shows how much voltage the strip loses along the way.</li>
     </ol>
   </div>
@@ -1773,7 +1773,7 @@
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench: measure your wire's hidden resistance</span>
     <ol>
-      <li>Set your bench supply to 5.0 V. Connect a power resistor load (for example 10 Ω, 5 W, for about 0.5 A) through a long, thin pair of wires.</li>
+      <li>Set a bench supply to 5.0 V. Connect a power resistor load (for example 10 Ω, 5 W, for about 0.5 A) through a long, thin pair of wires.</li>
       <li>Measure the voltage at the supply's terminals, then directly across the resistor.</li>
       <li>The difference ÷ the current = the wires' resistance. For example, 0.25 V lost at 0.5 A means 0.5 Ω out and back. Swap in short, thick wires and repeat.</li>
     </ol>
@@ -2231,7 +2231,7 @@
   </div>
 
   <h3 id="switch-off">Where the current goes when a switch turns off</h3>
-  <p>The flyback diode above and the buck converter on your WLED board solve the same problem. Two rules explain both.</p>
+  <p>The flyback diode above and the buck converter on a typical LED controller board solve the same problem. Two rules explain both.</p>
   <div class="grid2">
     <div class="mini-card"><h4>A capacitor's voltage can't jump</h4><p>To change a cap's voltage, charge has to flow in or out, and that takes time. That's why a cap holds a rail up through a short dip. It's also why a cap shorted while charged dumps a huge current: it can't drop its voltage any other way.</p></div>
     <div class="mini-card"><h4>An inductor's current can't jump</h4><p>A coil stores energy in the current flowing through it. Cut its path and it raises its voltage as high as it must to keep that current flowing. That's the spike that kills MOSFETs.</p></div>
@@ -2240,7 +2240,7 @@
 
   <div class="widget" id="w-buck">
     <div class="widget-head"><h4>Follow the current in a buck converter</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
-    <p class="widget-hint">A 12 V to 5 V buck module, like the one on your WLED board. This one is an LM2596, which switches 150,000 times a second. Pick a phase to see which loop the current takes.</p>
+    <p class="widget-hint">A 12 V to 5 V buck module, like the ones on many 12 V LED controller boards. This one is an LM2596, which switches 150,000 times a second. Pick a phase to see which loop the current takes.</p>
     <div class="try"><span>Try:</span><button type="button" data-try='{"#bk-duty": 42}'>5 V out (42 % duty)</button><button type="button" data-try='{"#bk-duty": 28}'>3.3 V out (28 % duty)</button><button type="button" data-try='{"#bk-duty": 75}'>9 V out (75 % duty)</button></div>
     <div class="widget-body two">
       <div class="controls">
@@ -2356,13 +2356,13 @@
       <tr><td>Diode to use</td><td>1N4148 or 1N4007: speed doesn't matter</td><td>Schottky (SS34, SS54): fast, only ~0.4&nbsp;V lost</td></tr>
     </tbody>
   </table></div>
-  <p><b>Why 12 V × duty?</b> The inductor and cap smooth the switch node's 0/12 V square wave into its average, just as your multimeter averaged PWM. The buck's controller adjusts the duty all the time to hold 5 V as the load and input change. An LM2596 switches at a fixed 150 kHz. An MP1584 runs at up to 1.5 MHz, so it needs a much smaller inductor.</p>
+  <p><b>Why 12 V × duty?</b> The inductor and cap smooth the switch node's 0/12 V square wave into its average, just as the multimeter averaged PWM in the <a href="#pwm">PWM widget</a>. The buck's controller adjusts the duty all the time to hold 5 V as the load and input change. An LM2596 switches at a fixed 150 kHz. An MP1584 runs at up to 1.5 MHz, so it needs a much smaller inductor.</p>
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
-    <span class="label">On the bench: find the loop on your buck module</span>
+    <span class="label">On the bench: find the loop on a buck module</span>
     <ol>
       <li>Find the inductor: usually the biggest part, a black block or a copper ring, marked something like <b>330</b> (33 µH) on an LM2596 module. MP1584 modules use smaller values, such as <b>4R7</b> (4.7 µH).</li>
       <li>Find the diode: a black part with a stripe, often marked <b>SS34</b>. The stripe faces the inductor, at the switch node.</li>
-      <li>Power the module at 12 V from your bench supply, with its output set to 5 V. Turn the supply off.</li>
+      <li>Power the module at 12 V from a bench supply, with its output set to 5 V. Turn the supply off.</li>
       <li>Clip the black lead to GND and the red lead to the diode's stripe end. Power up and read DC volts: close to 5 V. Your meter averages the switch node's square wave, just as it averaged PWM.</li>
     </ol>
     <p class="small">Use clip leads, not hand-held probes. A slip at the switch node can short it to the input and kill the module.</p>
@@ -2449,7 +2449,7 @@
     <ol>
       <li>Use a through-hole logic-level MOSFET (IRLZ44N-class; the AO3400 is surface-mount and won't fit a breadboard).</li>
       <li>Load: a 47 Ω, 5 W resistor from the bench supply's 12 V to the drain (≈ 0.25 A when on). Source to GND.</li>
-      <li>Gate: wire a 10 kΩ potentiometer across 5 V and GND (from an Arduino or your ESP32 board's 5 V pin). Its wiper goes to the gate through 100 Ω.</li>
+      <li>Gate: wire a 10 kΩ potentiometer across 5 V and GND (from an Arduino or an ESP32 dev board's 5 V pin). Its wiper goes to the gate through 100 Ω.</li>
       <li>Turn the pot slowly. The current stays near zero until ~1–2 V on the gate, rises steeply, then flattens out. Measure V<sub>DS</sub> at a few points: V<sub>DS</sub> ÷ I = R<sub>DS</sub>.</li>
       <li><b>Don't linger mid-sweep.</b> Half-on is exactly where it heats up.</li>
     </ol>
@@ -2703,7 +2703,7 @@
     <li><b>Recommended operating conditions.</b> Where the part is designed to live. Stay inside these.</li>
     <li><b>Electrical characteristics.</b> Read the <em>test conditions</em> next to each number. Design to guaranteed <b>min/max</b> where available. A typical value describes representative behavior, not a guaranteed limit or a stated percentile.</li>
     <li><b>Typical application circuit.</b> Start here, then check that its supply, load, component values and layout match your use.</li>
-    <li><b>Layout guidelines</b> (for regulators and anything fast). Follow them on your PCB.</li>
+    <li><b>Layout guidelines</b> (for regulators and anything fast). Follow them if you design a PCB.</li>
   </ol>
 
   <div class="widget" id="w-ds">
