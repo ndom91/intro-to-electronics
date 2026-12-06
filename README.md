@@ -6,6 +6,10 @@ and want to understand the *why*.
 
 Open `electronics-from-1.html` in a browser. No build step, no network needed.
 
+The site is also deployed with GitHub Pages. To enable deployment, set the Pages
+source to **GitHub Actions** in the repository settings. Pushes to `main` then
+publish the page at https://ndom91.github.io/intro-to-electronics/.
+
 ## Chapters
 
 0. The mental model: voltage, current loops, Ohm's law, power
