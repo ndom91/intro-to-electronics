@@ -524,7 +524,7 @@
         <path class="sym" d="M66,112 H114"/><path class="sym" d="M76,128 H104" stroke-width="6"/>
         <text class="ch" x="90" y="236" text-anchor="middle">Chapter 0</text><text class="nm" x="90" y="256" text-anchor="middle">The mental model</text></a>
       <a class="stage" href="#resistors" data-quiz="resistors"><rect class="hit" x="182" y="14" width="156" height="250" rx="12"/>
-        <path class="sym" d="M230,60 h6 l4,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l4,-8 h6"/>
+        <path class="sym" d="M230,68 h6 l4,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l4,-8 h6"/>
         <text class="ch" x="260" y="236" text-anchor="middle">Chapter 1</text><text class="nm" x="260" y="256" text-anchor="middle">Resistors</text></a>
       <a class="stage" href="#power" data-quiz="power"><rect class="hit" x="352" y="14" width="156" height="250" rx="12"/>
         <path class="sym" d="M408,118 H452 M408,132 H452"/>
@@ -539,7 +539,8 @@
         <text x="770" y="141" text-anchor="middle" class="lbl-s">MCU</text>
         <text class="ch" x="780" y="236" text-anchor="middle">Chapter 4</text><text class="nm" x="780" y="256" text-anchor="middle">Perfboard &amp; datasheets</text></a>
       <g pointer-events="none">
-        <path class="wire" d="M90,60 H230 M290,60 H600 M90,200 H600 M90,60 V112 M90,128 V200 M430,60 V118 M430,132 V200 M600,60 V80 M600,104 V126 M600,156 V200"/>
+        <path class="wire" d="M90,112 V42 H430 V118 M170,42 V68 H230 M290,68 H424 a6,6 0 0 1 12,0 H600 V80 M90,128 V200 H600 M430,132 V200 M600,104 V126 M600,156 V200"/>
+        <circle cx="170" cy="42" r="3" fill="#4b5a60"/><circle cx="430" cy="200" r="3" fill="#4b5a60"/>
         <path id="hero-gate" class="wire" d="M616,136 H726"/>
         <g id="hero-dots"></g>
       </g>
@@ -888,7 +889,7 @@
   </details>
   <div class="callout tip">
     <span class="label">You need less current than you think</span>
-    <p>Many indicator LEDs are easy to see at 2–5 mA. Start low, then check the actual brightness. A datasheet's test current tells you where a specification was measured; it isn't necessarily the maximum or what you should aim for.</p>
+    <p>Many indicator LEDs are easy to see at 2–5 mA. Start low, then check the actual brightness. A datasheet's test current tells you where a specification was measured; it isn't necessarily the maximum or what you should aim for. Note also that modern emerald-green LEDs have V<sub>f</sub> ≈ 3.0 V (as in the widget), while older yellow-green starter-kit LEDs are closer to 2.1 V.</p>
   </div>
   <div class="callout warn">
     <span class="label">ESP32 pin limits</span>
@@ -1146,7 +1147,7 @@
     <li><b>Damps ringing.</b> A fast digital edge going down a metre of wire behaves like a weight on a spring. The wire has <b>inductance</b>, which resists changes in current the way a heavy weight resists getting moving. It also has <b>capacitance</b>, which stores charge like a spring stores energy. Weight plus spring = bounce: the edge overshoots and rings. That can cause false bits and stresses the input. The resistor adds friction.</li>
     <li><b>Limits fault current.</b> If the signal is shorted or drives an unpowered input through its protection diodes, the resistor can reduce current. It doesn't guarantee protection or prevent back-powering.</li>
   </ol>
-  <p><b>Where it goes:</b> for source damping, place it near the chip that drives the line. Start with the recommendation for your controller and wiring. Too much resistance can round the edge so much that the strip misreads it, especially on long runs.</p>
+  <p><b>Where it goes and what value:</b> for source damping, place it near the chip that drives the line. On a real transmission line, impedance matching typically wants only <b>33–100 Ω</b> (especially on longer 3-wire runs). Higher values like <b>220–470 Ω</b> trade edge speed for extra fault-current limiting on short runs, which is why WLED controllers often offer a choice between ~33 Ω and ~249–330 Ω. Too much resistance rounds the edge so much that the strip misreads bits.</p>
 
   <div class="widget" id="w-ring">
     <div class="widget-head"><h4>Edge ringing vs series resistance</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
@@ -1156,7 +1157,7 @@
       <div class="controls">
         <label class="ctl"><span class="row"><span>Series resistor</span><output id="rg-r-o"></output></span><input type="range" id="rg-r" min="0" max="1000" step="10" value="0"></label>
         <label class="ctl"><span class="row"><span>Wire length to first pixel</span><output id="rg-l-o"></output></span><input type="range" id="rg-l" min="0.1" max="5" step="0.1" value="2"></label>
-        <p class="small muted" style="margin:0">Toy model: the wire is one lump of inductance (~0.7 µH/m) and capacitance (~50 pF/m). Real wires are transmission lines, but the lesson is the same.</p>
+        <p class="small muted" style="margin:0">Toy model: the wire is one lump of inductance (~0.7 µH/m) and capacitance (~50 pF/m). Real wires are transmission lines, which damp at roughly half the resistance shown here (~33–100 Ω to match typical cable impedance), though the overshoot-vs-speed trade-off is the same.</p>
       </div>
       <svg class="viz" id="rg-svg" viewBox="0 0 340 220" role="img" aria-label="Voltage at the first pixel over time"><g id="rg-axes"></g>
         <path id="rg-ref" fill="none" stroke="#8b979c" stroke-dasharray="5 4"/><path id="rg-vih" fill="none" stroke="#b98000" stroke-dasharray="3 3"/>
@@ -1199,7 +1200,7 @@
       else if (os > 0.25) verdict(el, 'bad', `<b>Heavy ringing:</b> the edge overshoots to ${peak.toFixed(1)} V ${dip < 3.5 ? 'and bounces back below the 3.5 V threshold. That\'s false bits: flicker and a glitchy first pixel.' : 'and rings before it settles. That stresses the pixel\'s input and can cause glitches on longer or worse wiring.'}`);
       else if (os > 0.1) verdict(el, 'warn', `<b>Some ringing (${(os * 100).toFixed(0)} %).</b> Probably works on a good day. A bit more resistance cleans it up.`);
       else if (rise > 150) verdict(el, 'warn', `<b>Clean but getting slow (${rise.toFixed(0)} ns).</b> Fine for short runs. Don't go higher.`);
-      else verdict(el, 'ok', `<b>Clean edge.</b> Little overshoot, fast enough.${Rs >= 220 && Rs <= 470 ? ' This is why WLED guides say 220–470 Ω.' : ''}`);
+      else verdict(el, 'ok', `<b>Clean edge.</b> Little overshoot, fast enough.${Rs >= 220 && Rs <= 470 ? ' Classic short-run WLED guides use 220–470 Ω (for extra fault-current limiting); on long 3-wire runs, 33–100 Ω matches cable impedance better.' : ''}`);
     }
     rIn.addEventListener('input', update); lIn.addEventListener('input', update); update();
   })();
@@ -1217,7 +1218,7 @@
       <tr><td>Pin → VCC</td><td>Pull-up (default HIGH)</td><td>10 kΩ buttons · 4.7 kΩ I²C</td></tr>
       <tr><td>Pin → GND</td><td>Pull-down (default LOW)</td><td>10–100 kΩ (MOSFET gates: 10 kΩ)</td></tr>
       <tr><td>Two in series V → GND, middle goes to an input</td><td>Divider</td><td>10 kΩ–1 MΩ total</td></tr>
-      <tr><td>In series on a data line, near the driver</td><td>Damping / protection</td><td>33–470 Ω (WLED: 220–470 Ω)</td></tr>
+      <tr><td>In series on a data line, near the driver</td><td>Damping / protection</td><td>33–100 Ω long runs · 220–470 Ω short runs / fault limit</td></tr>
       <tr><td>GPIO → transistor base</td><td>Base current limit</td><td>1–4.7 kΩ</td></tr>
       <tr><td>GPIO → MOSFET gate</td><td>Gate resistor (edge control)</td><td>10–220 Ω</td></tr>
       <tr><td>USB-C CC1/CC2 → GND (two of them)</td><td>Tells the charger "I'm a device, send 5 V"</td><td>5.1 kΩ, one per pin. Without them, USB-C chargers send nothing. Don't share one resistor between both pins: it fails with some cables (the Raspberry Pi 4 shipped with that bug).</td></tr>
@@ -1397,7 +1398,7 @@
           <label class="ctl"><span class="row"><span>Wire length from supply</span><output id="dc-len-o"></output></span><input type="range" id="dc-len" min="0.05" max="2" step="0.05" value="0.3"></label>
           <label class="ctl"><span class="row"><span>Current jump</span><output id="dc-i-o"></output></span><input type="range" id="dc-i" min="50" max="800" step="10" value="350"></label>
         </div>
-        <div class="readouts" style="border:1px solid var(--border-soft);border-radius:8px;overflow:hidden">
+        <div class="readouts" style="border:1px solid var(--line-soft);border-radius:8px;overflow:hidden">
           <div class="readout"><div class="k">Lowest voltage at chip</div><div class="v" id="dc-min">–</div></div>
           <div class="readout"><div class="k">Highest (on release)</div><div class="v" id="dc-max">–</div></div>
           <div class="readout"><div class="k">Steady droop (wire R)</div><div class="v" id="dc-ir">–</div></div>
@@ -1596,7 +1597,7 @@
       const g = $('#rg2-g'); g.innerHTML = '';
       const max = Math.max(ldoUseful + ldoHeat, buckIn, 0.001) * 1.05;
       bar(g, 30, 'LDO', ldoUseful, ldoHeat, max, ldoOk ? `${(Pout / (Vin * I) * 100).toFixed(0)} % efficient · draws ${si(I, 'A')} from the input` : `out of regulation · only ${ldoVout.toFixed(2)} V out`);
-      bar(g, 110, 'Buck', buckOk ? Pout : 0, buckOk ? buckHeat : 0, max, buckOk ? `≈ 88 % efficient · draws only ${si(buckIn / Vin, 'A')} from the input` : 'needs ~1 V+ headroom: cheap modules won\'t regulate here');
+      bar(g, 110, 'Buck', buckOk ? Pout : 0, buckOk ? buckHeat : 0, max, buckOk ? (I < 0.05 ? `draws ~${si(buckIn / Vin, 'A')} here, though cheap bucks lose efficiency at tiny loads` : `≈ 88 % efficient · draws only ${si(buckIn / Vin, 'A')} from the input`) : 'needs ~1 V+ headroom: cheap modules won\'t regulate here');
       const el = $('#rg2-verdict');
       if (!ldoOk) verdict(el, 'bad', `<b>LDO drops out:</b> it needs ${drop} V of headroom, so it can only give ≈ ${ldoVout.toFixed(2)} V. ${drop > 1 ? 'This is why an AMS1117 makes a poor 3.3 V regulator from a Li-ion cell (4.2 → 3.0 V). Use a modern LDO.' : ''}`);
       else if (Tj > 150) verdict(el, 'bad', `<b>The LDO would hit ~${Tj > 250 ? '250+' : Tj.toFixed(0)} °C.</b> In practice it hits thermal shutdown and cycles on and off. ${si(ldoHeat, 'W')} is far too much for a SOT-223. Use a buck.`);
@@ -1643,21 +1644,24 @@
   <script>
   (() => {
     const TYPES = {
-      ws2812: { v: 5, mA: 60, every: 100, name: 'WS2812B' },
-      sk6812: { v: 5, mA: 80, every: 75, name: 'SK6812 RGBW' },
-      ws2815: { v: 12, mA: 15, every: 300, name: 'WS2815' },
+      ws2812: { v: 5, mA: 60, typ: 0.35, name: 'WS2812B' },
+      sk6812: { v: 5, mA: 80, typ: 0.35, name: 'SK6812 RGBW' },
+      ws2815: { v: 12, mA: 15, typ: 0.85, name: 'WS2815' },
     };
     const PSU = { 5: [2, 3, 4, 6, 8, 10, 12, 20, 30, 40, 60, 70], 12: [1, 2, 3, 5, 8, 10, 12.5, 16.5, 20, 29, 33] };
     const WIRE = [[3, '20 AWG · 0.5 mm²'], [5, '18 AWG · 0.75 mm²'], [8, '16 AWG · 1.5 mm²'], [13, '14 AWG · 2.5 mm²'], [20, '12 AWG · 4 mm²'], [Infinity, 'split into several feeds']];
     const typeSeg = $('#bd-type'), nIn = $('#bd-n'), bIn = $('#bd-b'), modeSeg = $('#bd-mode');
     function update() {
-      const T = TYPES[segVal(typeSeg)], n = +nIn.value, b = +bIn.value / 100, mode = +segVal(modeSeg);
+      const typeKey = segVal(typeSeg), T = TYPES[typeKey], n = +nIn.value, b = +bIn.value / 100, isTypical = segVal(modeSeg) !== '1';
+      const modeFactor = isTypical ? T.typ : 1;
       $('#bd-n-o').textContent = n; $('#bd-b-o').textContent = (b * 100).toFixed(0) + ' %';
-      const Iled = n * T.mA / 1000 * b * mode, Iesp = 1 / T.v, I = Iled + Iesp, P = I * T.v;
+      const Iled = n * T.mA / 1000 * b * modeFactor, Iesp = 1 / T.v, I = Iled + Iesp, P = I * T.v;
       const need = I * 1.2, psu = PSU[T.v].find(a => a >= need);
       const wire = WIRE.find(w => I <= w[0])[1];
-      const FEED_A = 4.5; // QuinLED-style limit per end feed
-      const feeds = Math.max(1, Math.ceil(Iled / FEED_A)), perFeed = Iled / feeds, every = Math.ceil(n / feeds);
+      const FEED_A = 4.5; // QuinLED-style limit per direction (~4.5 A end feed, ~9 A middle feed splitting both ways)
+      const points = Iled <= FEED_A ? 1 : Math.ceil(Iled / (2 * FEED_A)) + 1;
+      const halfSegs = points === 1 ? 1 : 2 * (points - 1);
+      const perEnd = Iled / halfSegs, every = points === 1 ? n : Math.ceil(n / (points - 1));
       $('#bd-i').textContent = I.toFixed(1) + ' A'; $('#bd-p').textContent = P.toFixed(0) + ' W';
       $('#bd-psu').textContent = psu ? `${T.v} V ${psu} A` : `${T.v} V, ${Math.ceil(need)} A+ (split)`;
       $('#bd-wire').textContent = wire;
@@ -1666,19 +1670,20 @@
       s += `<rect x="${x0}" y="${y - 7}" width="${x1 - x0}" height="14" rx="3" fill="#f6f8f7" stroke="#cdd8d4"/>`;
       const shown = Math.min(n, 48);
       for (let k = 0; k < shown; k++) { const x = x0 + 4 + k * (x1 - x0 - 8) / shown; s += `<rect x="${x}" y="${y - 4}" width="${Math.max(2, (x1 - x0 - 8) / shown - 2)}" height="8" rx="1" fill="#f5c211" opacity="${0.35 + 0.65 * b}"/>`; }
-      for (let f = 0; f <= feeds; f++) {
-        const x = x0 + f * (x1 - x0) / feeds;
+      for (let f = 0; f < points; f++) {
+        const x = points === 1 ? x0 : x0 + f * (x1 - x0) / (points - 1);
         s += `<path d="M${x},${y - 40} V${y - 10}" stroke="#c42b2b" stroke-width="2"/><path d="M${x - 5},${y - 16} L${x},${y - 9} L${x + 5},${y - 16}" fill="none" stroke="#c42b2b" stroke-width="2"/>`;
       }
       s += `<text x="${x0}" y="22" class="lbl" font-weight="700">${n} × ${T.name}</text>`;
-      s += `<text x="${x0}" y="40" class="lbl-s">Arrows: feed + and GND (${feeds + 1} points, ~every ${every} LEDs)</text>`;
-      s += `<text x="${x0}" y="128" class="lbl-s">≈ ${perFeed.toFixed(1)} A per segment in this layout</text>`;
+      s += `<text x="${x0}" y="40" class="lbl-s">${points === 1 ? 'Arrow: feed + and GND at the start (1 point)' : `Arrows: feed + and GND (${points} points, ~every ${every} LEDs)`}</text>`;
+      s += `<text x="${x0}" y="128" class="lbl-s">${points === 1 ? `≈ ${Iled.toFixed(1)} A on one feed` : points === 2 ? `≈ ${perEnd.toFixed(1)} A at each end` : `≈ ${perEnd.toFixed(1)} A at each end · up to ${(perEnd * 2).toFixed(1)} A at middle feeds`}</text>`;
       g.innerHTML = s;
       const abl = Math.round((psu || need) * 1000 * 0.85 / 100) * 100;
       const el = $('#bd-verdict');
       let html = `<b>Supply estimate: ${$('#bd-psu').textContent}</b> (${I.toFixed(1)} A estimated load including the controller, plus 20 % margin). WLED's brightness limiter can help manage normal demand (example setting: ${abl} mA), but it is not a fuse.`;
+      if (typeKey === 'ws2815' && isTypical) html += ' <b>Note on WS2815:</b> each pixel wires R, G and B in series with internal shunts, so single-colour effects draw almost as much current as full white (~85 % here, not 35 %).';
       html += ' Check wire size for length, voltage drop and installation. Fuse each positive feed near the supply according to the load and the wire and connector ratings.';
-      if (feeds > 1) html += ` Start by planning feeds for + and GND at <b>${feeds + 1} points</b>, roughly every ${every} LEDs. Verify by measuring voltage at the strip under load.`;
+      if (points > 1) html += ` Start by planning feeds for + and GND at <b>${points} points</b>${points === 2 ? ' (both ends)' : `, roughly every ${every} LEDs`}. Verify by measuring voltage at the strip under load.`;
       verdict(el, I > 20 ? 'warn' : 'ok', (I > 20 ? '<b>Big install.</b> Split into several supplies or zones, each with its own fuse and a shared ground. ' : '') + html);
     }
     initSeg(typeSeg, update); initSeg(modeSeg, update); nIn.addEventListener('input', update); bIn.addEventListener('input', update); update();
@@ -1756,7 +1761,7 @@
       const el = $('#sag-verdict');
       const who = LOADS[segVal(loadSeg)];
       if (!flowing) verdict(el, 'ok', `<b>The meter reads a perfect 5.00 V.</b> It draws almost no current, so the ${si(R, 'Ω')} hidden resistor drops nothing. This is the trap: the supply "measures fine" no matter how much resistance is hiding in it.`);
-      else if (VL < 4.5) verdict(el, 'bad', `<b>Only ${VL.toFixed(2)} V reaches ${who}.</b> ${si(I, 'A')} × ${si(R, 'Ω')} = ${si(drop, 'V')} lost on the way. An ESP32 dev board's regulator needs roughly 4.5 V or more on its 5 V pin, and LED whites start turning yellow. Shorter, thicker wires or an extra feed fix it.`);
+      else if (VL < 4.5) verdict(el, 'bad', `<b>Only ${VL.toFixed(2)} V reaches ${who}.</b> ${si(I, 'A')} × ${si(R, 'Ω')} = ${si(drop, 'V')} lost on the way. An ESP32 dev board's regulator needs roughly 4.5 V or more on its 5 V pin, and LED whites start turning yellow. Shorter, thicker wires or an extra feed fix it.${VL < 3.0 ? ' (This simple model holds current constant; a real load would already have browned out before voltage fell this far.)' : ''}`);
       else if (VL < 4.75) verdict(el, 'warn', `<b>${VL.toFixed(2)} V at ${who}: marginal.</b> It probably works on the desk, but a slightly worse cable or connector pushes it over the edge.`);
       else verdict(el, 'ok', `<b>${VL.toFixed(2)} V at ${who}.</b> Only ${si(drop, 'V')} lost. Low hidden resistance means the voltage holds up under load.`);
       if (flowing && heat > 1) el.innerHTML += ` <br><b>${si(heat, 'W')} of heat</b> is going into the wires and contacts. Warm connectors are a sign of hidden resistance.`;
@@ -1790,12 +1795,15 @@
     <path d="M140,170 H170 M210,170 H690" stroke="#c42b2b" stroke-width="6" fill="none"/>
     <path d="M140,280 H690" stroke="#1d2a2f" stroke-width="6" fill="none"/>
     <rect x="170" y="162" width="40" height="16" rx="8" fill="#fff" stroke="#1d2a2f" stroke-width="2"/><text x="190" y="198" text-anchor="middle" class="lbl-s">fuse</text>
-    <path d="M280,100 V170" stroke="#c42b2b" stroke-width="2"/><path d="M340,100 V280" stroke="#1d2a2f" stroke-width="2"/>
+    <path d="M224,170 V148 H232 M264,148 H334 a6,6 0 0 1 12,0 H450 M280,100 V148" stroke="#c42b2b" stroke-width="2" fill="none"/>
+    <circle cx="224" cy="170" r="3.5" fill="#c42b2b"/><circle cx="280" cy="148" r="3" fill="#c42b2b"/>
+    <rect x="232" y="141" width="32" height="14" rx="7" fill="#fff" stroke="#1d2a2f" stroke-width="1.8"/><text x="248" y="135" text-anchor="middle" class="lbl-s" style="font-size:11px">1 A</text>
+    <path d="M340,100 V280" stroke="#1d2a2f" stroke-width="2"/>
     <rect x="250" y="30" width="120" height="70" rx="8" fill="#e8f0f9" stroke="#1f5fae"/><text x="310" y="62" text-anchor="middle" class="lbl-b">ESP32</text><text x="310" y="80" text-anchor="middle" class="lbl-s">dev board</text>
-    <text x="276" y="128" text-anchor="end" class="lbl-s">5V/VIN</text><text x="346" y="128" class="lbl-s">GND</text>
+    <text x="275" y="116" text-anchor="end" class="lbl-s">5V/VIN</text><text x="346" y="128" class="lbl-s">GND</text>
     <path d="M370,65 H428" stroke="#1f5fae" stroke-width="2" marker-end="url(#arr)"/><text x="398" y="57" text-anchor="middle" class="lbl-s">GPIO</text>
     <rect x="430" y="30" width="110" height="70" rx="8" fill="#fff" stroke="#1d2a2f"/><text x="485" y="60" text-anchor="middle" class="lbl">74AHCT125</text><text x="485" y="78" text-anchor="middle" class="lbl-s">3.3 → 5 V</text>
-    <path d="M450,100 V170" stroke="#c42b2b" stroke-width="2"/><path d="M520,100 V280" stroke="#1d2a2f" stroke-width="2"/>
+    <path d="M450,100 V148" stroke="#c42b2b" stroke-width="2"/><path d="M520,100 V280" stroke="#1d2a2f" stroke-width="2"/>
     <path d="M450,128 H479 M491,128 H520" class="wire"/><path d="M479,118 V138 M491,118 V138" class="part"/>
     <path d="M540,65 H560" stroke="#1f5fae" stroke-width="2"/><path d="M560,65 h6 l4,-7 l8,14 l8,-14 l8,14 l8,-14 l8,14 l4,-7 h6" fill="none" stroke="#1f5fae" stroke-width="2"/>
     <path d="M620,65 H655 V225 H688" fill="none" stroke="#1f5fae" stroke-width="2" marker-end="url(#arr)"/>
@@ -1814,7 +1822,7 @@
     </g>
   </svg></div>
   <ol class="small">
-    <li><b>Fuse</b> right at the PSU protects the wire.</li>
+    <li><b>Fuses</b> right at the PSU protect the wires: size the main fuse for the thick strip cable, and add a small tap fuse (e.g. 1 A) where thin wires branch off to the ESP32 and shifter, since a 15–20 A strip fuse won't protect thin hookup wire.</li>
     <li><b>Bulk cap</b> at the strip input absorbs surges.</li>
     <li><b>One shared ground</b> for PSU, ESP32, shifter and strip.</li>
     <li><b>74AHCT125 level shifter</b> drives the strip data (<a href="#levels">Chapter 3</a>). For always-on operation, tie the used channel's active-low /OE to GND. On unused channels, tie /OE to 5 V to disable them, tie A to GND or 5 V, and leave Y unconnected.</li>
@@ -1990,7 +1998,7 @@
         <label class="ctl"><span class="row"><span>β (min, from datasheet)</span><output id="bj-b-o"></output></span><input type="range" id="bj-b" min="30" max="300" step="10" value="100"></label>
         <label class="ctl"><span class="row"><span>Overdrive factor</span><output id="bj-k-o"></output></span><input type="range" id="bj-k" min="1" max="10" step="1" value="4"></label>
       </div>
-      <div class="readouts" style="border:1px solid var(--border-soft);border-radius:8px;overflow:hidden">
+      <div class="readouts" style="border:1px solid var(--line-soft);border-radius:8px;overflow:hidden">
         <div class="readout"><div class="k">Base current</div><div class="v" id="bj-ib">–</div></div>
         <div class="readout"><div class="k">Exact R<sub>base</sub> (3.3 V)</div><div class="v" id="bj-r">–</div></div>
         <div class="readout"><div class="k">Use (round down)</div><div class="v" id="bj-rs">–</div></div>
@@ -2040,7 +2048,7 @@
   <div class="widget" id="w-pwm">
     <div class="widget-head"><h4>Predict the multimeter</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
     <p class="widget-hint">A multimeter on DC volts shows the <em>average</em>. An oscilloscope shows what the pin actually does over time. Guess the meter reading first, then measure.</p>
-    <div class="try"><span>Try:</span><button type="button" data-try='{"#pwm-amp": "3.3", "#pwm-duty": 25, "#pwm-f": "1000"}'>25 % of 3.3 V</button><button type="button" data-try='{"#pwm-amp": "12", "#pwm-duty": 50, "#pwm-f": "1000"}'>A 12 V strip at 50 %</button><button type="button" data-try='{"#pwm-amp": "3.3", "#pwm-duty": 50, "#pwm-f": "50"}'>Too slow: 50 Hz</button></div>
+    <div class="try"><span>Try:</span><button type="button" id="pwm-try1">25 % of 3.3 V</button><button type="button" id="pwm-try2">A 12 V strip at 50 %</button><button type="button" id="pwm-try3">Too slow: 50 Hz</button></div>
     <div class="widget-body two">
       <div class="controls">
         <div class="ctl"><span class="row"><span>Amplitude (how high it switches)</span></span>
@@ -2135,7 +2143,12 @@
     guess.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); revealed = true; update(); } });
     guess.addEventListener('input', () => { if (revealed) update(); });
     $('[data-reset]', $('#w-pwm')).addEventListener('click', () => { revealed = false; guess.value = ''; });
-    initSeg(ampSeg, update); initSeg(fSeg, update); dIn.addEventListener('input', update);
+    const onParam = () => { if (revealed) guess.value = ''; update(); };
+    initSeg(ampSeg, onParam); initSeg(fSeg, onParam); dIn.addEventListener('input', onParam);
+    const preset = (amp, duty, f, show) => { setSeg(ampSeg, amp); dIn.value = duty; setSeg(fSeg, f); revealed = show; guess.value = ''; update(); if (!show) guess.focus(); };
+    $('#pwm-try1').addEventListener('click', () => preset('3.3', 25, '1000', false));
+    $('#pwm-try2').addEventListener('click', () => preset('12', 50, '1000', false));
+    $('#pwm-try3').addEventListener('click', () => preset('3.3', 50, '50', true));
     update();
   })();
   </script>
@@ -2218,7 +2231,7 @@
     }
     function explain() {
       const el = $('#fly-verdict');
-      if (dIn.checked) verdict(el, 'ok', '<b>With the diode:</b> the drain only rises to 5 V + 0.7 V. The coil current circulates through the diode and fades over a few milliseconds. Cost: the relay releases a little slower. Any 1N4148 or 1N4007 works.');
+      if (dIn.checked) verdict(el, 'ok', '<b>With the diode:</b> the drain only rises to 5 V + 0.7 V. The coil current circulates through the diode and fades over a few milliseconds. Cost: the relay releases a little slower. For a ~70 mA relay coil, a 1N4148 or 1N4007 works fine.');
       else verdict(el, 'bad', '<b>Without the diode:</b> the coil drives the drain far past the MOSFET\'s 30 V rating. The MOSFET breaks down ("avalanches") and soaks up the coil\'s energy as heat, on every switch-off. It may survive a while. Then it fails, often shorted, leaving the relay stuck on.');
     }
     dIn.addEventListener('change', () => { draw(0.143); verdict($('#fly-verdict'), 'warn', 'Press <b>Switch off</b> to see what happens.'); });
@@ -2228,7 +2241,7 @@
   </script>
   <div class="callout warn">
     <span class="label">Needs a flyback diode / doesn't</span>
-    <p><b>Needs one:</b> relays, DC motors, solenoids, pumps, fans you switch yourself, door locks. <b>Doesn't:</b> LEDs, LED strips, resistive heaters. Most relay <em>modules</em> already include the diode and a transistor. Bare relays don't.</p>
+    <p><b>Needs one:</b> relays, DC motors, solenoids, pumps, fans you switch yourself, door locks. Rate the diode for at least the load's steady current (a tiny 1N4148 handles small ~70 mA relays, a 1N4007 handles up to ~1 A, and multi-amp motors or solenoids need a heavier rectifier or Schottky like an SS34 or 1N5822). <b>Doesn't:</b> LEDs, LED strips, resistive heaters. Most relay <em>modules</em> already include the diode and a transistor. Bare relays don't.</p>
   </div>
 
   <h3 id="switch-off">Where the current goes when a switch turns off</h3>
@@ -2354,7 +2367,7 @@
     <tbody>
       <tr><td>When it conducts</td><td>Once, after each switch-off</td><td>Every cycle, 150,000 or more times a second</td></tr>
       <tr><td>Where the coil's energy goes</td><td>Heat in the coil and diode</td><td>Into the output cap and load</td></tr>
-      <tr><td>Diode to use</td><td>1N4148 or 1N4007: speed doesn't matter</td><td>Schottky (SS34, SS54): fast, only ~0.4&nbsp;V lost</td></tr>
+      <tr><td>Diode to use</td><td>Rated ≥ coil/load current: 1N4148/1N4007 for small relays; SS34 or 1N5822 for multi-amp motors</td><td>Schottky (SS34, SS54): fast, only ~0.4&nbsp;V lost</td></tr>
     </tbody>
   </table></div>
   <p><b>Why 12 V × duty?</b> The inductor and cap smooth the switch node's 0/12 V square wave into its average, just as the multimeter averaged PWM in the <a href="#pwm">PWM widget</a>. The buck's controller adjusts the duty all the time to hold 5 V as the load and input change. An LM2596 switches at a fixed 150 kHz. An MP1584 runs at up to 1.5 MHz, so it needs a much smaller inductor.</p>
@@ -2373,11 +2386,11 @@
   <h3 id="levels">Logic levels: will the strip see a HIGH?</h3>
   <p>A digital input doesn't read "above or below half". It has two thresholds. Above <b>V<sub>IH</sub></b> is guaranteed HIGH. Below <b>V<sub>IL</sub></b> is guaranteed LOW. In between, the chip may read either. Your signal must clear the right threshold with margin.</p>
   <p>Compare the driver's guaranteed HIGH output, <b>V<sub>OH</sub></b>, with the receiver's required HIGH input, <b>V<sub>IH</sub></b>. An older strip that specifies V<sub>IH</sub> = 0.7 × V<sub>DD</sub> needs 3.5 V at a 5 V supply. A 3.3 V GPIO can't guarantee that. Some revisions have lower thresholds, so check your strip's datasheet.</p>
-  <p>A <b>74AHCT125</b> powered from 5 V accepts a HIGH of 2.0 V or more, and drives a HIGH near 5 V into the strip's input. It gives you voltage margin at both steps: ESP32 → shifter and shifter → strip. See <a href="#wiring">the wiring example</a> for its enable pins.</p>
+  <p>A <b>74AHCT125</b> powered from 5 V accepts a HIGH of 2.0 V or more, and drives a HIGH near 5 V into the strip's input. The <b>"T" matters</b>: it stands for TTL-compatible input thresholds (2.0 V). A plain 74AHC125 or 74HC125 without the "T" uses CMOS thresholds (0.7 × V<sub>CC</sub> = 3.5 V at 5 V), which brings back the exact problem you're trying to solve. The 74AHCT125 gives you voltage margin at both steps: ESP32 → shifter and shifter → strip. See <a href="#wiring">the wiring example</a> for its enable pins.</p>
 
   <div class="widget" id="w-lvl">
     <div class="widget-head"><h4>Logic level checker</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
-    <p class="widget-hint">This model uses an older strip's 0.7 × V<sub>DD</sub> threshold and approximates the shifter's HIGH as its supply voltage. The ESP32 only guarantees about 2.64 V HIGH (0.8 × 3.3 V); 3.2 V is typical at light load. Compare each marker with the start of the green band.</p>
+    <p class="widget-hint">This model uses an older strip's 0.7 × V<sub>DD</sub> threshold and approximates the shifter's HIGH as its supply voltage. The ESP32 only guarantees about 2.64 V HIGH (0.8 × 3.3 V); 3.2 V is typical at light load. Compare each marker with the start of the blue HIGH band.</p>
     <div class="try"><span>Try:</span><button type="button" data-try='{"#lv-mode": "direct", "#lv-vdd": 5.5, "#lv-voh": 3.2}'>Direct, 5.5 V strip</button><button type="button" data-try='{"#lv-mode": "direct", "#lv-vdd": 4.5, "#lv-voh": 3.2}'>Direct, 4.5 V strip</button><button type="button" data-try='{"#lv-mode": "ahct", "#lv-vdd": 5, "#lv-voh": 3.2}'>Add a 74AHCT125</button></div>
     <div class="widget-body two">
       <div class="controls">
@@ -2526,7 +2539,7 @@
     <ul>
       <li>Hold parts in place with masking tape or Blu-Tack before flipping the board.</li>
       <li>Bend leads outward slightly after inserting, so parts don't fall out.</li>
-      <li>Put the 100 nF decoupling cap as close as you can to the IC's VCC and GND pins, with short leads. On 74xx chips those pins sit on opposite corners, so run the cap diagonally or under the chip. A cap 5 cm away barely counts.</li>
+      <li>Put the 100 nF decoupling cap as close as you can to the IC's VCC and GND pins, with short leads. On 74xx chips those pins sit on opposite corners, so either run the cap diagonally under the chip, or sit it right by VCC and drop straight into a nearby GND bus (as in the board below). A cap 5 cm away barely counts.</li>
       <li>Never trust wire colour on someone else's work. Measure.</li>
     </ul>
   </div>
@@ -2573,8 +2586,6 @@
       const box = (c1, r1, c2, r2, pad) => { const [ax, ay] = T(c1, r1), [bx, by] = T(c2, r2); return { x: Math.min(ax, bx) - pad, y: Math.min(ay, by) - pad, w: Math.abs(bx - ax) + 2 * pad, h: Math.abs(by - ay) + 2 * pad }; };
       const st = ghostMode ? 'fill="none" stroke="#1f5fae" stroke-dasharray="4 3" stroke-width="1.5"' : '';
       let s = '';
-      const u = box(3, 3, 9, 6, -6 + 0);
-      const u1 = { x: u.x, y: u.y + 10, w: u.w, h: u.h - 20 };
       const ub = box(3, 3, 9, 6, 6); const ui = { x: ub.x, y: ub.y + 10, w: ub.w, h: ub.h - 20 };
       s += `<rect x="${ui.x}" y="${ui.y}" width="${ui.w}" height="${ui.h}" rx="3" ${ghostMode ? st : 'fill="#3d3846"'}/>`;
       const [nx, ny] = T(2.75, 4.5);
@@ -2630,11 +2641,17 @@
     }
     function drawHighlight(c, r) {
       const [dc, dr] = mir(c, r);
-      [[$('#pb-top .pb-ring'), c, r], [$('#pb-bot .pb-ring'), dc, dr]].forEach(([ring, col, row]) => {
-        ring.setAttribute('cx', X(col));
-        ring.setAttribute('cy', Y(row));
-        ring.setAttribute('visibility', 'visible');
-      });
+      const topRing = $('#pb-top .pb-ring'), botRing = $('#pb-bot .pb-ring');
+      if (challenge) {
+        topRing.setAttribute('visibility', 'hidden');
+      } else {
+        topRing.setAttribute('cx', X(c));
+        topRing.setAttribute('cy', Y(r));
+        topRing.setAttribute('visibility', 'visible');
+      }
+      botRing.setAttribute('cx', X(dc));
+      botRing.setAttribute('cy', Y(dr));
+      botRing.setAttribute('visibility', 'visible');
     }
     function selectHole(c, r) {
       if (hover?.[0] === c && hover[1] === r) return;
@@ -2646,7 +2663,9 @@
     function nextPrompt() {
       if (challenge.i >= challenge.list.length) {
         status.innerHTML = `<b>Done: ${challenge.score} / ${challenge.list.length}.</b> ${challenge.score === challenge.list.length ? 'Perfect. Your brain can mirror now.' : 'Try again, or switch X-ray on to check your mistakes.'}`;
-        challenge = null; $('#pb-start').textContent = 'Start challenge'; return;
+        challenge = null; $('#pb-start').textContent = 'Start challenge';
+        if (hover) drawHighlight(...hover);
+        return;
       }
       const target = pins.find(p => p.id === challenge.list[challenge.i]);
       status.innerHTML = `<b>Question ${challenge.i + 1} / ${challenge.list.length}:</b> on the <b>solder side</b>, pick <b>${target.label}</b>.`;
@@ -2661,15 +2680,18 @@
     [['top', false], ['bot', true]].forEach(([which, mirror]) => {
       const board = $('#pb-' + which);
       board.addEventListener('click', e => {
+        if (challenge && !mirror) return;
         const hole = e.target.closest('.pb-hole'); if (!hole) return;
         selectHole(+hole.dataset.c, +hole.dataset.r);
         if (mirror) answer(...hover);
       });
       board.addEventListener('pointermove', e => {
+        if (challenge && !mirror) return;
         const hole = e.target.closest('.pb-hole');
         if (hole && e.pointerType !== 'touch') selectHole(+hole.dataset.c, +hole.dataset.r);
       });
       board.addEventListener('keydown', e => {
+        if (challenge && !mirror) return;
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (d) {
           e.preventDefault();
@@ -2879,7 +2901,7 @@
   // ---------- hero circuit: lights up as chapters are passed ----------
   const setHeroComplete = (() => {
     const svg = $('.hero-map svg');
-    const path = svgEl('path', { d: 'M90,112 V60 H600 V200 H90 V128', fill: 'none' }, svg);
+    const path = svgEl('path', { d: 'M90,112 V42 H170 V68 H600 V200 H90 V128', fill: 'none' }, svg);
     const L = path.getTotalLength(), N = 24, g = $('#hero-dots');
     const dots = Array.from({ length: N }, () => svgEl('circle', { r: 3.5, fill: '#cf5a0c' }, g));
     let on = false, off = 0, last = performance.now();
@@ -2920,8 +2942,10 @@
       const q = qs[i];
       body.innerHTML = `<div class="q"><div class="q-count">Question ${i + 1} of ${qs.length}</div><p class="q-text" tabindex="-1">${q.q}</p><div class="opts"></div><p class="explain" tabindex="-1" aria-live="polite"></p><div class="q-nav" hidden><button class="btn suggested" type="button">${i < qs.length - 1 ? 'Next question' : 'See my result'}</button></div></div>`;
       const opts = $('.opts', body), ex = $('.explain', body), nav = $('.q-nav', body), next = $('button', nav);
-      q.o.forEach((t, oi) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.innerHTML = t;
+      const order = q.o.map((_, idx) => idx);
+      for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+      order.forEach(oi => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.innerHTML = q.o[oi];
         b.addEventListener('click', () => {
           if (b.getAttribute('aria-disabled') === 'true') return;
           if (oi === q.a) {
