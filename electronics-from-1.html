@@ -318,7 +318,7 @@
   .spot-panel .jobs button { text-align: left; }
   .spot-panel .verdict { margin: 0; }
   .sp-item { cursor: pointer; }
-  .sp-item:focus-visible { outline: none; }
+  .sp-item:focus, .sp-item:focus-visible { outline: none; }
   .sp-item:focus-visible > rect { stroke: var(--signal); stroke-width: 2; stroke-dasharray: 4 2; }
   .scroll-x:focus-visible, .table-wrap:focus-visible { outline-offset: -2px; }
   #sp-svg .lbl-s { font-size: 13.5px; }
@@ -326,6 +326,7 @@
   .spot-panel .jobs button { font-size: 14.5px; padding: 7px 12px; }
 
   /* ---------- cheat sheet ---------- */
+  .cheat-table { border-top: 1px solid var(--line); margin-top: 0; }
   .cheat-table td:first-child { font-family: var(--din); font-size: 16px; white-space: nowrap; }
   .cheat-table td:last-child { white-space: nowrap; font-size: 14px; }
 
@@ -1034,14 +1035,14 @@
         <label class="ctl"><span class="row"><span>V<sub>f</sub> shift (part variation / heat)</span><output id="led-dvf-o"></output></span>
           <input type="range" id="led-dvf" min="-0.2" max="0.2" step="0.05" value="0"></label>
         <label class="check"><input type="checkbox" id="led-nores"> Remove the resistor</label>
-        <svg viewBox="0 0 220 90" style="width:100%;max-width:260px" aria-hidden="true">
-          <defs><filter id="led-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>
-          <circle id="led-halo" cx="60" cy="45" r="30" filter="url(#led-blur)" opacity="0"/>
-          <path id="led-dome" d="M42,62 V40 a18,18 0 0 1 36,0 V62 Z" stroke="#1d2a2f" stroke-width="1.5"/>
-          <line x1="38" y1="62" x2="82" y2="62" stroke="#1d2a2f" stroke-width="2"/>
-          <text id="led-dead" x="60" y="48" text-anchor="middle" class="lbl-b" fill="#fff" style="display:none">✕</text>
-          <text x="100" y="40" class="lbl" id="led-blbl">brightness</text>
-          <text x="100" y="58" class="lbl-s" id="led-blbl2"></text>
+        <svg viewBox="0 0 240 112" style="width:100%;max-width:260px;overflow:visible" aria-hidden="true">
+          <defs><filter id="led-blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+          <circle id="led-halo" cx="66" cy="56" r="28" filter="url(#led-blur)" opacity="0"/>
+          <path id="led-dome" d="M48,73 V51 a18,18 0 0 1 36,0 V73 Z" stroke="#1d2a2f" stroke-width="1.5"/>
+          <line x1="44" y1="73" x2="88" y2="73" stroke="#1d2a2f" stroke-width="2"/>
+          <text id="led-dead" x="66" y="59" text-anchor="middle" class="lbl-b" fill="#fff" style="display:none">✕</text>
+          <text x="110" y="51" class="lbl" id="led-blbl">brightness</text>
+          <text x="110" y="69" class="lbl-s" id="led-blbl2"></text>
         </svg>
       </div>
       <svg class="viz" id="led-plot" viewBox="0 0 320 200" role="img" aria-label="LED I-V curve with resistor load line and ±0.2 volt tolerance band">
@@ -1115,7 +1116,7 @@
       $('#led-dome').setAttribute('fill-opacity', dead ? 1 : (0.35 + 0.65 * Math.min(b, 1)).toFixed(2));
       $('#led-halo').setAttribute('fill', COL[col]);
       $('#led-halo').setAttribute('opacity', dead ? 0 : (0.75 * Math.min(b, 1.2)).toFixed(2));
-      $('#led-halo').setAttribute('r', 20 + 18 * Math.min(b, 1.4));
+      $('#led-halo').setAttribute('r', 16 + 14 * Math.min(b, 1.3));
       $('#led-dead').style.display = dead ? '' : 'none';
       $('#led-blbl').textContent = dead ? 'no current control' : b < 0.15 ? 'dim' : b < 0.6 ? 'clearly lit' : 'bright';
       $('#led-blbl2').textContent = dead ? 'risk of LED damage' : 'at ' + si(op.i, 'A');
@@ -1510,11 +1511,11 @@
         desc: 'R3 · 1 kΩ between GPIO2 and the status LED',
         e: 'It sets the status LED\'s current: (3.3 − 2.0) ÷ 1 kΩ ≈ 1.3 mA. Plenty for an indicator.',
         h: 'It\'s in series with an LED.' },
-      r4: { d: [zigH(150, 575, 635)], lbl: [[584, 134, 'R4 330 Ω']], hit: [571, 128, 68, 38], job: 'edge',
+      r4: { d: [zigH(150, 575, 635)], lbl: [[578, 134, 'R4 330 Ω']], hit: [571, 118, 72, 46], job: 'edge',
         desc: 'R4 · 330 Ω between the 74AHCT125 output and the strip\'s DIN',
         e: 'It damps ringing on the long data wire. It also limits current into the level shifter\'s output if the line gets shorted, or if it ends up driving an unpowered strip.',
         h: 'It sits in series on a fast data line, right after the chip that drives it.' },
-      r5: { d: [zigH(240, 490, 550)], lbl: [[498, 224, 'R5 100 Ω']], hit: [486, 218, 68, 38], job: 'drive',
+      r5: { d: [zigH(240, 490, 550)], lbl: [[492, 224, 'R5 100 Ω']], hit: [486, 208, 72, 46], job: 'drive',
         desc: 'R5 · 100 Ω between GPIO17 and the MOSFET gate',
         e: 'Gate resistor: it softens the edge on the MOSFET gate and stops the gate wire from ringing. It can be small because a gate draws no steady current.',
         h: 'It\'s in series between a GPIO and a transistor\'s control pin.' },
@@ -1659,11 +1660,11 @@
       </div>
       <div class="scroll-x plot"><svg class="viz" id="dc-svg" viewBox="0 0 560 240" role="img" aria-label="Supply voltage at the chip over time">
         <rect id="dc-band" y="12" height="186" fill="#1f5fae" opacity=".06"/>
-        <text id="dc-band-t" y="26" class="lbl-s" fill="#174a88">chip draws extra current</text>
-        <g id="dc-axes"></g>
         <rect id="dc-bo" x="50" width="496" fill="#c42b2b" opacity=".07"/>
-        <text id="dc-bo-t" x="540" text-anchor="end" class="lbl-s" fill="#8a1c22">brown-out reset zone</text>
+        <g id="dc-axes"></g>
         <path id="dc-trace" fill="none" stroke="#1f5fae" stroke-width="2"/><clipPath id="dc-lowclip"><rect id="dc-lowrect" x="0" width="560"/></clipPath><path id="dc-trace-low" fill="none" stroke="#b3262d" stroke-width="2.5" clip-path="url(#dc-lowclip)"/>
+        <text id="dc-band-t" y="27" class="lbl-s" fill="#174a88" style="paint-order:stroke;stroke:rgba(255,255,255,.92);stroke-width:5px;stroke-linejoin:round">chip draws extra current</text>
+        <text id="dc-bo-t" x="540" text-anchor="end" class="lbl-s" fill="#8a1c22" style="paint-order:stroke;stroke:rgba(255,255,255,.92);stroke-width:5px;stroke-linejoin:round">brown-out reset zone</text>
       </svg></div>
     </div>
     <div class="verdict" id="dc-verdict"></div>
@@ -2383,10 +2384,10 @@
           <path id="pwm-wave" fill="none" stroke="#1f5fae" stroke-width="2.5"/>
           <path id="pwm-avg" fill="none" stroke="#1d2a2f" stroke-width="1.5" stroke-dasharray="6 4"/>
           <path d="M54,29 H78" stroke="#1d2a2f" stroke-width="1.5" stroke-dasharray="6 4"/><text id="pwm-avg-t" x="84" y="33" class="lbl-s" fill="#1d2a2f"></text>
-          <g id="pwm-cover"><rect x="44" y="14" width="342" height="160" fill="#f6f8f7"/><text x="215" y="88" text-anchor="middle" class="lbl">Scope hidden until you measure</text><text x="215" y="108" text-anchor="middle" class="lbl-s" id="pwm-cover-t"></text></g>
+          <g id="pwm-cover"><rect x="42" y="12" width="346" height="164" fill="#f6f8f7" stroke="#cdd8d4"/><text x="215" y="78" text-anchor="middle" class="lbl" font-weight="600">Scope hidden until you measure</text><text x="215" y="102" text-anchor="middle" class="lbl-s"><tspan id="pwm-cover-t1" x="215" dy="0"></tspan><tspan id="pwm-cover-t2" x="215" dy="18"></tspan></text></g>
         </svg>
         <div class="pwm-out">
-          <svg viewBox="0 0 70 70" style="width:70px" aria-hidden="true">
+          <svg viewBox="0 0 70 70" style="width:70px;overflow:visible" aria-hidden="true">
             <defs><filter id="pwm-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter></defs>
             <g id="pwm-led"><circle cx="35" cy="34" r="24" fill="#f5c211" filter="url(#pwm-blur)" id="pwm-halo"/><path d="M22,50 V30 a13,13 0 0 1 26,0 V50 Z" fill="#f5c211" id="pwm-dome" stroke="#1d2a2f" stroke-width="1.5"/></g>
             <line x1="18" y1="50" x2="52" y2="50" stroke="#1d2a2f" stroke-width="2"/>
@@ -2425,7 +2426,8 @@
       $('#pwm-wave').setAttribute('d', pathFrom(m, pts));
       $('#pwm-avg').setAttribute('d', pathFrom(m, [[0, avg], [4 * T, avg]]));
       $('#pwm-avg-t').textContent = `average, which is what the meter shows: ${avg.toFixed(2)} V`;
-      $('#pwm-cover-t').textContent = `The pin switches between 0 V and ${A} V, high ${Math.round(D * 100)} % of the time.`;
+      $('#pwm-cover-t1').textContent = `The pin switches between 0 V and ${A} V,`;
+      $('#pwm-cover-t2').textContent = `high ${Math.round(D * 100)} % of the time.`;
       $('#pwm-cover').style.display = revealed ? 'none' : '';
       $('#pwm-meter').textContent = revealed ? avg.toFixed(2) + ' V' : '– – –';
       // the LED: brightness follows duty; visible flicker at 50 Hz
