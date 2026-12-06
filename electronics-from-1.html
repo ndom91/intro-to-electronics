@@ -163,6 +163,10 @@
   .mini-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; font-size: 15.5px; }
   .mini-card h4 { margin-bottom: 6px; }
   .mini-card p:last-child { margin-bottom: 0; }
+  .sym-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 10px; margin: 14px 0 20px; }
+  .sym-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 12px; text-align: center; font-size: 13.5px; color: var(--muted); }
+  .sym-card svg { width: 68px; height: 42px; display: block; margin: 0 auto 4px; }
+  .sym-card b { display: block; font-family: var(--din); font-size: 14.5px; color: var(--ink); margin-bottom: 2px; }
 
   /* ---------- weight 2: widgets as instruments ---------- */
   .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin: 28px 0 36px; overflow: hidden; box-shadow: 0 1px 0 rgba(29,42,47,.04), 0 8px 24px -16px rgba(29,42,47,.18); }
@@ -515,7 +519,7 @@
 <!-- ================================================================== START -->
 <section class="hero" id="start">
   <h1>Electronics, from 1</h1>
-  <p class="lede">A handful of rules explain most circuits. This guide teaches them with examples from one real project: an ESP32 microcontroller running WLED, a popular open-source app for LED strips. You'll learn <em>why</em> each part is there: why an LED needs a resistor, why a capacitor sits next to a chip, why a MOSFET (an electronic switch) gets hot. You'll also learn to build it all on perfboard, a board of holes you solder parts into. You don't need to have built anything before.</p>
+  <p class="lede">A handful of rules explain most circuits. This guide builds from one real project: an ESP32 microcontroller running WLED, a popular open-source app for LED strips. You'll learn <em>why</em> each part is there: why an LED needs a resistor, why a capacitor sits next to a chip, why a MOSFET (an electronic switch) gets hot. You'll also learn to build it all on perfboard, a board of holes you solder parts into. You don't need to have built anything before.</p>
 
   <div class="hero-map">
     <svg viewBox="0 0 880 270" role="group" aria-label="The guide as a circuit. Each chapter is one component. Pass a chapter's self-check to light it up.">
@@ -557,7 +561,7 @@
 
   <div class="how">
     <div><b>Start with a question</b>Why that resistor? Read <a href="#ohms-law">one worked loop</a>, then <a href="#leds">size an LED resistor</a>. Building hardware? Jump to <a href="#workflow">the perfboard workflow</a>.</div>
-    <div><b>Predict, then try</b>Before moving a slider, say what you expect to change and why. Use the widget to check your reasoning; it models a circuit, not a specific part.</div>
+    <div><b>Predict, then try</b>Before moving a slider, say what you expect to change and why. The widgets use simplified bench models to build intuition; always check the real datasheet before locking in a build.</div>
     <div><b>Check on the bench</b>Use a low-voltage DC supply and a multimeter. Compare one measurement with your prediction before changing anything else.</div>
     <div><b>Come back tomorrow</b>Try the self-check without the notes. Miss no more than one on the first try and the chapter lights up. Revisit anything you couldn't explain.</div>
   </div>
@@ -712,6 +716,34 @@
   <p>Every diagram on this page uses the same colours:</p>
   <div class="legend"><span><i style="border-color:#c42b2b"></i>+ supply rail</span><span><i style="border-color:#1d2a2f"></i>ground (GND)</span><span><i style="border-color:#1f5fae"></i>signal or measurement</span><span><i class="dot" style="background:#cf5a0c"></i>current flowing</span></div>
   <p class="small muted">Green, amber and red mean "fine", "careful" and "problem". You'll see them in the verdict under each widget.</p>
+
+  <p>And these are the six part symbols you'll keep running into:</p>
+  <div class="sym-grid" aria-label="Common schematic symbols">
+    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M6,21 H26 M42,21 H62"/><path class="part" d="M26,9 V33"/><path d="M42,14 V28" stroke="#1d2a2f" stroke-width="5" stroke-linecap="round"/><text x="20" y="13" class="lbl-s">+</text><text x="46" y="13" class="lbl-s">−</text></svg><b>Battery / PSU</b>Long line is +, short thick line is −</div>
+    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="part" d="M6,21 h8 l3,-7 l6,14 l6,-14 l6,14 l6,-14 l6,14 l3,-7 h12"/></svg><b>Resistor</b>Limits or divides current; no polarity</div>
+    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M6,21 H22 M44,21 H62"/><path class="part" d="M22,11 V31 L42,21 Z M44,11 V31" fill="#fbd5d5"/></svg><b>LED / diode</b>Bar is cathode (−); flat rim &amp; short leg</div>
+    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M6,21 H29 M39,21 H62"/><path class="part" d="M29,10 V32 M39,10 V32"/></svg><b>Capacitor</b>Curved plate or stripe marks − on cans</div>
+    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M10,30 H24 M34,6 V14 M34,28 V38"/><path class="part" d="M24,10 V32 M30,8 V16 M30,17 V25 M30,26 V34 M30,12 H34 M30,30 H34 M30,21 H34 V30"/><path d="M30,21 l5,-3 v6 z" fill="#1d2a2f"/><text x="8" y="25" class="lbl-s">G</text><text x="40" y="13" class="lbl-s">D</text><text x="40" y="35" class="lbl-s">S</text></svg><b>N-MOSFET</b>Gate switches current from Drain to Source</div>
+    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M34,6 V18"/><path class="part" d="M20,18 H48 M25,24 H43 M30,30 H38"/></svg><b>Ground (GND)</b>Shared 0 V reference for the circuit</div>
+  </div>
+
+  <details id="units">
+    <summary>Units and prefixes: mA, kΩ, µF, nF, pF</summary>
+    <p>Electronics spans huge ranges, from microamps to megaohms. Every step down the table shifts the decimal point by <b>three places</b> (× or ÷ 1,000):</p>
+    <div class="table-wrap" data-scroll-label="SI prefixes"><table>
+      <thead><tr><th>Prefix</th><th>Name</th><th>Factor</th><th>Common examples</th></tr></thead>
+      <tbody>
+        <tr><td><b>M</b></td><td>mega</td><td>× 1,000,000</td><td>1 MΩ = 1,000 kΩ · 1.5 MHz = 1,500 kHz</td></tr>
+        <tr><td><b>k</b></td><td>kilo</td><td>× 1,000</td><td>4.7 kΩ = 4,700 Ω · 1 kHz = 1,000 Hz</td></tr>
+        <tr><td><b>m</b></td><td>milli</td><td>÷ 1,000</td><td>5 mA = 0.005 A · 40 mΩ = 0.04 Ω · 10 ms</td></tr>
+        <tr><td><b>µ</b></td><td>micro</td><td>÷ 1,000,000</td><td>10 µF · 330 µA = 0.33 mA · 100 µs</td></tr>
+        <tr><td><b>n</b></td><td>nano</td><td>÷ 10<sup>9</sup></td><td>100 nF = 0.1 µF · 300 ns = 0.3 µs</td></tr>
+        <tr><td><b>p</b></td><td>pico</td><td>÷ 10<sup>12</sup></td><td>630 pF · 50 pF/m</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small muted">Two conversions you'll do constantly: <b>100 nF = 0.1 µF</b>, and <b>volts ÷ kΩ = mA</b>.</p>
+  </details>
+
   <div class="callout tip">
     <span class="label">About the water analogy</span>
     <p>Water in a <em>closed loop</em> of pipe works for DC: voltage = pressure difference, current = flow, resistance = a narrow section of pipe. It gets shaky for capacitors and fails for transistors. From Chapter 1 on, this guide leans on graphs instead, like an LED's current-vs-voltage curve, because they stay accurate where the analogy breaks.</p>
@@ -728,7 +760,7 @@
     <ol>
       <li>Set a bench supply to 5 V with a 100 mA limit. Connect a 1 kΩ resistor. Predict the current, then check for about 5 mA.</li>
       <li>Turn the output off. Swap in a 100 Ω resistor and lower the current limit to 20 mA. At 5 V the resistor would draw 50 mA. What voltage would keep it at 20 mA?</li>
-      <li>Enable the output. The CC light should come on and the voltage should fall to about 2 V: 0.020 A × 100 Ω.</li>
+      <li>Enable the output. The CC (Constant Current) light should come on and the voltage should fall to about 2 V: 0.020 A × 100 Ω.</li>
     </ol>
   </div>
 
@@ -749,7 +781,7 @@
       e: 'P = I² × R. Twice the current, four times the heat. Thin wires and small MOSFETs fail this way.', h: 'Look at Rule 4: which version of the power formula has only I and R in it?' },
     { q: 'Why must the LED strip PSU ground connect to the ESP32 ground?',
       o: ['To share the 5 V supply', 'Voltage is relative: the data signal only means "high" against a shared reference', 'For lightning protection', 'It doesn\'t need to if the ESP32 runs from USB'], a: 1,
-      e: 'The strip reads DIN against its own ground. With no shared ground, the signal has no reference: flicker or nothing.', h: 'Rule 1: a voltage is always measured between two points. Which two?' },
+      e: 'The strip reads DIN (data in) against its own ground. With no shared ground, the signal has no reference: flicker or nothing.', h: 'Rule 1: a voltage is always measured between two points. Which two?' },
   ];
   </script>
 </section>
@@ -770,8 +802,8 @@
   <ol>
     <li><b>Pick a target current.</b> For a status LED, try a few mA if the datasheet allows it. A maximum rating is a limit, not a brightness recommendation.</li>
     <li><b>Find V<sub>f</sub> near that current</b> in the datasheet's graph or specifications. Subtract it from the supply voltage to find what the resistor must drop.</li>
-    <li><b>Calculate and round up.</b> For a 5 V supply and a red LED at about 2 V, targeting 5 mA: (5 − 2) ÷ 0.005 = 600 Ω. The next value in the common E12 series is 680 Ω. Expect roughly 3 V ÷ 680 Ω = <b>4.4 mA</b>.</li>
-    <li><b>Check the worst case.</b> Suppose the supply can reach 5.25 V, V<sub>f</sub> can be as low as 1.8 V, and the 680 Ω resistor has a ±5% tolerance (minimum 646 Ω). That gives about <b>5.3 mA</b> and <b>0.018 W</b> in the resistor. Check the current against the LED and driver limits, and the power against the resistor's rating. Use the bounds for your actual parts.</li>
+    <li><b>Calculate and round up.</b> For a 5 V supply and a red LED at about 2 V, targeting 5 mA: (5 − 2) ÷ 0.005 = 600 Ω. Resistors aren't sold in every round number; standard kits use 12 spaced steps per decade (the E12 series: 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82). The next value up is 680 Ω, giving roughly 3 V ÷ 680 Ω = <b>4.4 mA</b>.</li>
+    <li><b>Check the worst case.</b> Suppose the supply creeps up to 5.25 V, V<sub>f</sub> is as low as 1.8 V, and the 680 Ω resistor is at the low end of its ±5% tolerance (646 Ω). That gives about <b>5.3 mA</b> and <b>0.018 W</b> in the resistor, well inside what both the LED and a standard ¼ W resistor can handle.</li>
     <li><b>Verify without breaking the circuit.</b> Measure voltage across the resistor and divide by its resistance. If you measure 3.0 V across 680 Ω, about 4.4 mA flows through the resistor <em>and</em> the LED.</li>
   </ol>
 
@@ -870,11 +902,11 @@
       $('#led-blbl2').textContent = dead ? 'risk of LED damage' : 'at ' + si(op.i, 'A');
 
       const el = $('#led-verdict');
-      if (dead) verdict(el, 'bad', `<b>No series resistor or regulated current.</b> Current now depends strongly on the particular LED and supply. This curve is not a prediction of when an LED will fail. Don't try this on a fixed-voltage supply.`);
-      else if (headroom < 0.6) verdict(el, 'warn', `<b>Only ${headroom.toFixed(1)} V of headroom.</b> A small change in forward voltage uses up a large share of the resistor's voltage budget. Expect more current variation between LEDs. Consider a lower-V<sub>f</sub> LED or a driver with enough voltage headroom.`);
-      else if (Pr > 0.25) verdict(el, 'bad', `<b>The model puts ${si(Pr, 'W')} into the resistor.</b> That exceeds a ¼ W rating. Use a higher-rated resistor or reduce the current.`);
-      else if (Pr > 0.125) verdict(el, 'warn', `<b>The model puts ${si(Pr, 'W')} into the resistor.</b> That's over half a ¼ W rating. Allow margin for temperature and part variation.`);
-      else verdict(el, 'ok', `<b>One loop, two voltage drops:</b> about ${op.v.toFixed(2)} V across the LED and ${(vs - op.v).toFixed(2)} V across the ${si(Rstd, 'Ω')} resistor. Both carry about ${si(op.i, 'A')} in this model.`);
+      if (dead) verdict(el, 'bad', `<b>No series resistor or current limit.</b> Small changes in supply voltage or temperature can send current sky-high and burn out the LED. Don't try this on a fixed-voltage supply.`);
+      else if (headroom < 0.6) verdict(el, 'warn', `<b>Only ${headroom.toFixed(1)} V of headroom.</b> A small shift in forward voltage eats up a big chunk of the resistor's drop, so brightness will vary wildly from LED to LED. Use a lower-V<sub>f</sub> LED or a higher supply.`);
+      else if (Pr > 0.25) verdict(el, 'bad', `<b>${si(Pr, 'W')} into the resistor.</b> That's over a standard ¼ W rating, so it will overheat. Use a ½ W+ resistor or lower the current.`);
+      else if (Pr > 0.125) verdict(el, 'warn', `<b>${si(Pr, 'W')} into the resistor.</b> Over half a ¼ W rating, so it will run warm. Leave headroom if it's in an enclosure.`);
+      else verdict(el, 'ok', `<b>One loop, two voltage drops:</b> about ${op.v.toFixed(2)} V across the LED and ${(vs - op.v).toFixed(2)} V across the ${si(Rstd, 'Ω')} resistor, carrying about ${si(op.i, 'A')}.`);
     }
     initSeg(vsSeg, update); initSeg(colSeg, update);
     iIn.addEventListener('input', update); noRes.addEventListener('change', update);
@@ -898,7 +930,7 @@
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
     <ol>
-      <li>Set your multimeter to <b>diode mode</b> (the ▷| symbol). Put the red probe on the LED's long leg (anode), black on the short leg. It glows faintly and the meter shows V<sub>f</sub>: ≈ 1.8–2.0 V for red. Many meters can't push enough voltage for blue or white LEDs and just show "OL". That's normal.</li>
+      <li>Set your multimeter to <b>diode mode</b> (the ▷| symbol). Put the red probe on the LED's long leg (anode) and black on the short leg (cathode; if the legs are already trimmed, the flat edge on the plastic rim marks the cathode). It glows faintly and the meter shows V<sub>f</sub>: ≈ 1.8–2.0 V for red. Many meters can't push enough voltage for blue or white LEDs and just show "OL". That's normal.</li>
       <li>With power off, wire the red LED and a 680 Ω resistor in series across 5 V. Power on and measure the voltage across each part. Do the drops add to the supply voltage? Calculate the current from the resistor drop. The diode-mode reading may differ because the meter tests at a different current.</li>
     </ol>
   </div>
@@ -1049,7 +1081,7 @@
   <ul>
     <li><b>Too low</b> (e.g. 100 Ω): 33 mA wasted whenever the button is pressed.</li>
     <li><b>Too high</b> (e.g. 1 MΩ): a "weak" pull. Noise and leakage can beat it. Edges get slow, because the pin's tiny capacitance charges through a big resistor.</li>
-    <li><b>Sweet spot:</b> 4.7–47 kΩ for buttons. 2.2–4.7 kΩ for I²C, where speed matters.</li>
+    <li><b>Sweet spot:</b> 4.7–47 kΩ for buttons. 2.2–4.7 kΩ for I²C (a common two-wire sensor bus), where speed matters.</li>
   </ul>
 
   <div class="callout warn">
@@ -1059,7 +1091,7 @@
       <li>GPIO 34–39 are input-only and have <b>no internal pull resistors</b>. <code>INPUT_PULLUP</code> on them silently does nothing. Add external ones.</li>
       <li>GPIO 6–11 are wired to the flash chip on most modules. Don't use them. On WROVER modules (the ones with PSRAM), GPIO 16 and 17 are taken too.</li>
       <li>ESP32 pins are <b>not 5 V tolerant</b>. Never feed 5 V into a GPIO: use a divider or a level shifter.</li>
-      <li>ADC2 pins can't read analog while WiFi is on. Use ADC1 pins (GPIO 32–39) for analog input.</li>
+      <li>ADC2 pins (the second analog-to-digital converter) can't read analog voltages while WiFi is on. Use ADC1 pins (GPIO 32–39) for analog input.</li>
       <li><b>Strapping pins</b> (GPIO 0, 2, 5, 12, 15) are read at boot to pick the boot mode. A pull resistor or circuit on them can stop the ESP32 from booting. Classic: something pulls GPIO 12 high at boot → wrong flash voltage → boot loop. Avoid them for buttons and MOSFET gates.</li>
     </ul>
     <p class="small">These apply to the classic ESP32. The S2, S3 and C3 have different pin maps: check your board's pinout.</p>
@@ -1076,7 +1108,7 @@
   <div class="formula">V<sub>out</sub> = V<sub>in</sub> × R2 ÷ (R1 + R2)</div>
   <p><b>Worked example:</b> 12 V × 10 kΩ ÷ (47 kΩ + 10 kΩ) = 2.1 V.</p>
   <p>A load from the midpoint to ground sits <em>in parallel with R2</em>. That lowers the effective bottom resistance, so the output falls. Predict which load in the widget will pull the voltage down the most, then try it.</p>
-  <p>For a battery monitor, size the divider for the <em>highest</em> battery voltage, not the label. For example, use 14.4 V if that's the expected charging maximum. The widget uses 2.45 V as an example ADC range limit; on an ESP32 the usable range depends on the chip and ADC settings. Check both the measurement range and pin voltage limits.</p>
+  <p>For a battery monitor, size the divider for the <em>highest</em> battery voltage, not the label (e.g. 14.4 V while a 12 V battery is charging). The widget flags anything above 2.45 V (where a classic ESP32's analog input starts clipping) and anything above 3.3 V (which can damage the pin).</p>
 
   <div class="widget" id="w-div">
     <div class="widget-head"><h4>Voltage divider, and what loading does to it</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
@@ -1110,7 +1142,7 @@
       const Vu = Vin * R2 / (R1 + R2), Vl = Vin * R2e / (R1 + R2e), I = Vin / (R1 + R2e);
       $('#dv-vin-o').textContent = Vin.toFixed(1) + ' V'; $('#dv-r1-o').textContent = si(R1, 'Ω'); $('#dv-r2-o').textContent = si(R2, 'Ω');
       $('#dv-vu').textContent = Vu.toFixed(2) + ' V'; $('#dv-vl').textContent = Vl.toFixed(2) + ' V';
-      $('#dv-i').textContent = si(I, 'A'); $('#dv-ratio').textContent = '1 : ' + ((R1 + R2) / R2).toFixed(2);
+      $('#dv-i').textContent = si(I, 'A'); $('#dv-ratio').textContent = '÷ ' + ((R1 + R2) / R2).toFixed(2) + ' (' + (R2 / (R1 + R2) * 100).toFixed(0) + '%)';
       const danger = Vl > 3.3, sat = Vl > 2.45;
       const outCol = danger ? '#b3262d' : sat ? '#b98000' : '#1b7a4b';
       let s = `<text x="20" y="22" class="lbl">V<tspan baseline-shift="sub" font-size="9">in</tspan> = ${Vin.toFixed(1)} V</text><path class="wire" d="M100,28 V30"/><circle cx="100" cy="28" r="3.5" fill="#1d2a2f"/>`;
@@ -1122,11 +1154,11 @@
       else s += `<text x="228" y="165" text-anchor="middle" class="lbl-s">→ ESP32 ADC pin</text><text x="228" y="180" text-anchor="middle" class="lbl-s">(draws ≈ nothing)</text>`;
       $('#dv-g').innerHTML = s;
       const el = $('#dv-verdict'), drop = Vu > 0 ? (Vu - Vl) / Vu : 0;
-      if (danger) verdict(el, 'bad', `<b>Above the 3.3 V rail in this example.</b> Don't assume the pin can tolerate it. Increase R1 or reduce R2, and check your input's limits.`);
-      else if (drop > 0.1) verdict(el, 'warn', `<b>The load pulls the output down ${(drop * 100).toFixed(0)}%.</b> It sits in parallel with R2, lowering the effective bottom resistance. A divider works best when the input draws little current compared with the divider.`);
-      else if (sat) verdict(el, 'warn', `<b>Above this example ADC's 2.45 V measurement range.</b> The pin voltage limit is a separate check.`);
-      else if (I > 0.001) verdict(el, 'warn', `<b>In range, but drawing ${si(I, 'A')} continuously.</b> Larger resistors in the same ratio reduce idle current, but make loading matter more.`);
-      else verdict(el, 'ok', `<b>In the example measurement range.</b> Check your input's range and the highest source voltage before using this divider.`);
+      if (danger) verdict(el, 'bad', `<b>Above 3.3 V: unsafe for an ESP32 pin.</b> Raise R1 or lower R2 to bring the output safely below the rail.`);
+      else if (drop > 0.1) verdict(el, 'warn', `<b>The load drags the output down ${(drop * 100).toFixed(0)}%.</b> Smaller load resistance means a heavier load: it sits in parallel with R2 and pulls the midpoint down. Dividers only stay accurate when the load draws much less current than the divider itself.`);
+      else if (sat) verdict(el, 'warn', `<b>Above 2.45 V: an ESP32 ADC clips here.</b> The pin survives up to 3.3 V, but readings top out above its usable measurement range.`);
+      else if (I > 0.001) verdict(el, 'warn', `<b>In range, but wasting ${si(I, 'A')} all the time.</b> Bigger resistors in the same ratio cut battery drain, though loading matters more.`);
+      else verdict(el, 'ok', `<b>Safely in range.</b> Good ratio with low idle drain. Just check it still stays under the limit at the highest input voltage (like while charging).`);
     }
     [vin, r1, r2].forEach(e => e.addEventListener('input', update)); initSeg(loadSeg, update); update();
   })();
@@ -1137,12 +1169,12 @@
   </div>
   <p><b>Two common uses:</b></p>
   <ul>
-    <li><b>Battery monitor:</b> larger resistors reduce idle drain, but an ADC draws some charge when it samples. Check the ADC's recommended source impedance and whether it calls for a capacitor across R2.</li>
+    <li><b>Battery monitor:</b> larger resistors reduce idle drain, but an ADC gulps a tiny sip of charge when it samples. Keep the divider's source impedance (the resistance the pin sees) reasonable, or add a small capacitor (e.g. 100 nF) across R2.</li>
     <li><b>Slow 5 V → 3.3 V logic:</b> a divider can scale a one-way signal if both HIGH and LOW still meet the receiver's thresholds. Check the maximum input voltage and edge speed. For fast LED data, use a <a href="#levels">logic buffer</a>.</li>
   </ul>
 
   <h3 id="datalines">Job 4: taming signal edges (the WLED data resistor)</h3>
-  <p>The strip's DIN draws little steady current, so a series resistor here is not dividing 5 V down to 3.3 V or setting LED brightness. Its main job is to shape the signal's fast rise and fall.</p>
+  <p>The strip's DIN (data in) draws almost no steady current, so a series resistor here is not dividing 5 V down to 3.3 V or setting LED brightness. Its job is to shape the signal's fast rise and fall. You'll meet capacitors and inductors properly in Chapters 2 and 3; for now, the physical picture below is all you need.</p>
   <ol>
     <li><b>Damps ringing.</b> A fast digital edge going down a metre of wire behaves like a weight on a spring. The wire has <b>inductance</b>, which resists changes in current the way a heavy weight resists getting moving. It also has <b>capacitance</b>, which stores charge like a spring stores energy. Weight plus spring = bounce: the edge overshoots and rings. That can cause false bits and stresses the input. The resistor adds friction.</li>
     <li><b>Limits fault current.</b> If the signal is shorted or drives an unpowered input through its protection diodes, the resistor can reduce current. It doesn't guarantee protection or prevent back-powering.</li>
@@ -1228,7 +1260,7 @@
   </table></div>
 
   <h4 style="margin-top:28px">Now on a real board</h4>
-  <p>A simplified ESP32 controller: status LED, LED strip output, fan switch, USB-C power and a battery monitor. It has 10 resistors. Two pairs work as a team, so there are 8 jobs to name.</p>
+  <p>A simplified ESP32 controller: status LED, LED strip output, fan switch, USB-C power and a battery monitor. It has 10 resistors (two pairs work as a team, so there are 8 jobs to name). You haven't met every chip on this board yet, and that's the point: you don't need to know how every chip works to spot a resistor's job. Just trace where its two ends go.</p>
   <div class="widget" id="w-spot">
     <div class="widget-head"><h4>Spot the job</h4><span class="quiz-status" id="sp-score"></span></div>
     <p class="widget-hint">Pick a resistor (click it, or Tab to it), then choose its job on the right. Wrong guesses get a hint. Tip: follow where each end of the resistor goes. That's usually the whole answer.</p>
@@ -1472,12 +1504,12 @@
     initSeg(capSeg, update); lenIn.addEventListener('input', update); iIn.addEventListener('input', update); update();
   })();
   </script>
-  <p class="caption">This model shows a brief load step, not an exact ESP32 current trace. A small ceramic capacitor next to the pins helps with faster spikes; bulk capacitance supplies more charge over longer bursts. When the load drops suddenly, current through the wire's inductance can't fall instantly either, so the voltage can briefly overshoot.</p>
+  <p class="caption">This is a simplified current pulse rather than a real ESP32 capture, but the shape of the problem is the same. A small ceramic capacitor right at the pins handles nanosecond spikes; bulk capacitance covers longer bursts. When the load drops suddenly, current in the wire's inductance can't stop instantly either, so the voltage briefly overshoots.</p>
 
   <div class="grid3">
-    <div class="mini-card"><h4>100 nF ceramic</h4><p class="small">A common <b>local bypass</b> value. Follow the datasheet and place it close to the IC's power and ground pins.</p></div>
-    <div class="mini-card"><h4>10–100 µF</h4><p class="small">Example <b>board-level bulk</b> capacitance for longer bursts. Check what's already on the board and what the regulator supports.</p></div>
-    <div class="mini-card"><h4>470–1000 µF</h4><p class="small">Example bulk capacitor at a <b>5 V strip's power input</b> to help with sudden load changes. Check polarity and voltage rating; a large capacitor also draws inrush current when first charged.</p></div>
+    <div class="mini-card"><h4>100 nF ceramic</h4><p class="small">The standard <b>local bypass</b> cap. Put one right next to every IC's power and ground pins, with leads as short as you can make them.</p></div>
+    <div class="mini-card"><h4>10–100 µF</h4><p class="small"><b>Board-level bulk</b> capacitance for longer bursts like Wi-Fi transmits. Most dev boards already carry one, and adding another near the board helps weak rails.</p></div>
+    <div class="mini-card"><h4>470–1000 µF</h4><p class="small"><b>Strip-input bulk</b> cap across 5 V and GND right where a strip starts, soaking up sudden brightness jumps. Mind the polarity and voltage rating (and note that big caps draw an initial charging surge at power-on).</p></div>
   </div>
 
   <details>
@@ -1485,7 +1517,7 @@
     <div class="table-wrap" data-scroll-label="Capacitor types"><table>
       <thead><tr><th>Type</th><th>Good for</th><th>Gotcha</th></tr></thead>
       <tbody>
-        <tr><td><b>Ceramic</b> (MLCC, the little beige/brown ones)</td><td>Decoupling, filtering, 1 pF–100 µF</td><td>Loses capacitance under DC voltage. A "10 µF 6.3 V" 0603 at 5 V can be ~3 µF. Pick a higher voltage rating or bigger package.</td></tr>
+        <tr><td><b>Ceramic</b> (MLCC, multi-layer ceramic: the little beige/brown ones)</td><td>Decoupling, filtering, 1 pF–100 µF</td><td>Loses capacitance under DC voltage. A "10 µF 6.3 V" in a tiny 0603 surface-mount package at 5 V can behave like ~3 µF. Pick a higher voltage rating or bigger package.</td></tr>
         <tr><td><b>Aluminium electrolytic</b> (the cans)</td><td>Bulk: 10–10,000 µF</td><td><b>Polarised. Stripe = negative.</b> Reversed, it heats, bulges, and can vent. Rate it ≥ 1.5× your rail (10 V+ for 5 V, 25 V for 12 V).</td></tr>
         <tr><td><b>Tantalum</b></td><td>Compact bulk</td><td>Polarised, and the stripe marks <b>+</b>: the <em>opposite</em> of electrolytics. Can fail short and on fire on a stiff supply. Avoid on hobby power rails.</td></tr>
         <tr><td><b>Film</b></td><td>Audio, timing, mains</td><td>Big for their value. Rarely needed in projects like this one.</td></tr>
@@ -1556,7 +1588,7 @@
 
   <div class="widget" id="w-reg">
     <div class="widget-head"><h4>Where does the power go?</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
-    <p class="widget-hint">Same job, two regulators. Blue is power delivered to your circuit. Orange is heat. The LDO temperature assumes a small SOT-223 package (~90 °C/W).</p>
+    <p class="widget-hint">Same job, two regulators. Blue is power delivered to your circuit. Orange is heat. The LDO temperature assumes a small surface-mount SOT-223 package (~90 °C/W).</p>
     <div class="try"><span>Try:</span><button type="button" data-try='{"#rg2-vin": 12, "#rg2-vout": "3.3", "#rg2-i": 300, "#rg2-type": "1.2"}'>12 V → 3.3 V at 300 mA</button><button type="button" data-try='{"#rg2-vin": 3.7, "#rg2-vout": "3.3", "#rg2-i": 200, "#rg2-type": "1.2"}'>Li-ion cell (3.7 V) → 3.3 V</button><button type="button" data-try='{"#rg2-vin": 3.7, "#rg2-vout": "3.3", "#rg2-i": 200, "#rg2-type": "0.3"}'>Same, with a modern LDO</button></div>
     <div class="widget-body two">
       <div class="controls">
@@ -1682,7 +1714,7 @@
       const el = $('#bd-verdict');
       let html = `<b>Supply estimate: ${$('#bd-psu').textContent}</b> (${I.toFixed(1)} A estimated load including the controller, plus 20 % margin). WLED's brightness limiter can help manage normal demand (example setting: ${abl} mA), but it is not a fuse.`;
       if (typeKey === 'ws2815' && isTypical) html += ' <b>Note on WS2815:</b> each pixel wires R, G and B in series with internal shunts, so single-colour effects draw almost as much current as full white (~85 % here, not 35 %).';
-      html += ' Check wire size for length, voltage drop and installation. Fuse each positive feed near the supply according to the load and the wire and connector ratings.';
+      html += ' Size each wire for its length and current, and fuse every positive feed right at the supply so the fuse blows before the wire melts.';
       if (points > 1) html += ` Start by planning feeds for + and GND at <b>${points} points</b>${points === 2 ? ' (both ends)' : `, roughly every ${every} LEDs`}. Verify by measuring voltage at the strip under load.`;
       verdict(el, I > 20 ? 'warn' : 'ok', (I > 20 ? '<b>Big install.</b> Split into several supplies or zones, each with its own fuse and a shared ground. ' : '') + html);
     }
@@ -1885,12 +1917,12 @@
   <ul>
     <li><b>Threshold means barely on.</b> It's the gate voltage where the MOSFET passes a <em>tiny</em> current, typically 250 µA.</li>
     <li><b>Look for a maximum on-resistance, R<sub>DS(on)</sub>,</b> specified at a gate voltage no higher than you can guarantee. A 10 V specification doesn't tell you what the part will do at 3.3 V.</li>
-    <li><b>Check heating even when it's on.</b> At 3 A and 40 mΩ, conduction loss is 3² × 0.040 = 0.36 W. With a thermal resistance of 125 °C/W, that's about 45 °C above ambient under the stated mounting conditions. Less copper or a higher hot on-resistance can make it worse.</li>
+    <li><b>Check heating even when it's on.</b> At 3 A and 40 mΩ, conduction loss is 3² × 0.040 = 0.36 W. At 125 °C/W, that warms the chip about 45 °C above room temperature on a good PCB pad, and hotter still on perfboard or once the chip's on-resistance rises with heat.</li>
   </ul>
 
   <div class="widget" id="w-fet">
     <div class="widget-head"><h4>MOSFET picker: will it cook?</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
-    <p class="widget-hint">Pick a part, gate voltage and load current. Predict what happens to heat when you double the current. The widget uses illustrative resistance and cooling values; check your datasheet and mounting for a real design.</p>
+    <p class="widget-hint">Pick a part, gate voltage and load current. Predict what happens to heat when you double the current. SOT-23 is a tiny surface-mount package; TO-220 is a larger through-hole tab package.</p>
     <div class="try"><span>Try:</span><button type="button" data-try='{"#fet-part": "irf540n", "#fet-vgs": "3.3", "#fet-i": 3, "#fet-pd": true}'>IRF540N, 3.3 V gate, 3 A</button><button type="button" data-try='{"#fet-part": "irf540n", "#fet-vgs": "10", "#fet-i": 3}'>Same part, 10 V gate</button><button type="button" data-try='{"#fet-part": "ao3400", "#fet-vgs": "3.3", "#fet-i": 6}'>AO3400 at 6 A</button><button type="button" data-try='{"#fet-pd": false}'>Remove the pull-down</button></div>
     <div class="widget-body two">
       <div class="controls">
@@ -1984,9 +2016,9 @@
   </details>
 
   <h3 id="bjt">BJTs, briefly</h3>
-  <p>A BJT needs <b>steady base current</b> to stay on. The base resistor sets that current. To use the part as a switch, look up <b>V<sub>CE(sat)</sub></b> in the datasheet. Its test conditions pair a collector current with the base current needed to get a low voltage drop. The ordinary gain rating, β, isn't a guarantee that the switch will saturate.</p>
+  <p>A BJT needs <b>steady base current</b> to stay on, and the base resistor sets that current. To use one as a switch, look up <b>V<sub>CE(sat)</sub></b> in the datasheet. Datasheets usually specify it at a generous base current (often 1/10th of the load current) so the transistor saturates (turns fully on with minimal voltage drop). The ordinary gain rating, β, isn't a guarantee that the switch will saturate.</p>
   <div class="formula">R<sub>base</sub> ≈ (V<sub>GPIO</sub> − V<sub>BE</sub>) ÷ I<sub>base</sub></div>
-  <p><b>Worked calculator example:</b> For a 100 mA load, suppose you're targeting 4 mA at the base. With 3.3 V at the GPIO and an estimated 0.7 V across the base–emitter junction, R ≈ 650 Ω. A 560 Ω resistor gives a little more base current. Check that the datasheet supports the target and that the GPIO can supply the actual current.</p>
+  <p><b>Worked example:</b> For a 100 mA load and a target of 4 mA at the base, with 3.3 V at the GPIO and about 0.7 V across the base–emitter junction, R ≈ 650 Ω. Round down to 560 Ω so you push a little more base current, not less.</p>
   <div class="widget" id="w-bjt">
     <div class="widget-head"><h4>Base resistor calculator</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
     <p class="widget-hint">This estimate starts at load current ÷ β and multiplies it by the overdrive factor (100 mA ÷ 100 × 4 = 4 mA). For a real switch, use the datasheet's saturation test conditions to choose base current.</p>
@@ -2014,10 +2046,10 @@
       $('#bj-ic-o').textContent = si(Ic, 'A'); $('#bj-b-o').textContent = B; $('#bj-k-o').textContent = '× ' + K;
       $('#bj-ib').textContent = si(Ib, 'A'); $('#bj-r').textContent = si(R, 'Ω'); $('#bj-rs').textContent = si(Rs, 'Ω');
       const el = $('#bj-verdict');
-      if (Ib > 0.012) verdict(el, 'bad', `<b>${si(Ib, 'A')} is a substantial base current for a GPIO.</b> Check its drive limits or choose a MOSFET suited to your gate voltage.`);
-      else if (Ic > 0.3) verdict(el, 'warn', `<b>Check the transistor's current and power ratings.</b> Its on-state loss is roughly load current × on-state voltage drop.`);
-      else if (K < 2) verdict(el, 'warn', `<b>This estimate is close to the ordinary gain calculation.</b> Check the datasheet's saturation conditions rather than assuming the BJT will be fully on.`);
-      else verdict(el, 'ok', `<b>${si(Rs, 'Ω')} in this example.</b> Rounding down increases base current. Check both the transistor's saturation conditions and the GPIO's current limit.`);
+      if (Ib > 0.012) verdict(el, 'bad', `<b>${si(Ib, 'A')} is a lot to ask of a single GPIO pin.</b> Check the pin's drive limit or switch to a logic-level MOSFET.`);
+      else if (Ic > 0.3) verdict(el, 'warn', `<b>Check the transistor's current and heat limits.</b> On-state heat is roughly load current × V<sub>CE(sat)</sub>.`);
+      else if (K < 2) verdict(el, 'warn', `<b>Right on the edge of the datasheet's minimum gain.</b> Use more overdrive (or follow the datasheet's saturation spec) so the BJT turns fully on.`);
+      else verdict(el, 'ok', `<b>Use ${si(Rs, 'Ω')}.</b> Rounding down pushes a little extra base current to make sure it saturates cleanly.`);
     }
     [ic, b, k].forEach(e => e.addEventListener('input', update)); update();
   })();
@@ -2030,7 +2062,7 @@
       <tr><td>Under ~100 mA (a small buzzer, a few LEDs)</td><td>BJT (2N2222) or a small MOSFET (AO3400)</td></tr>
       <tr><td>0.1–10 A DC (strips, fans, pumps, motors)</td><td>Logic-level N-MOSFET, low-side</td></tr>
       <tr><td>Load needs a solid ground (it has its own data connection)</td><td>High-side switch (P-MOSFET + driver)</td></tr>
-      <tr><td>Mains or AC</td><td>A relay module or SSR. Don't build that on perfboard.</td></tr>
+      <tr><td>Mains or AC</td><td>A relay module or SSR (solid-state relay). Don't build that on perfboard.</td></tr>
     </tbody>
   </table></div>
 
@@ -2158,7 +2190,7 @@
   </div>
   <div class="callout warn">
     <span class="label">Your meter averages every busy signal, not just PWM</span>
-    <p>A WS2812 data line isn't PWM, but it switches fast too, so a meter shows its average. That's why a <em>working</em> data pin can read 1–2 V. To see what a fast signal really does, you need a scope or a cheap logic analyzer.</p>
+    <p>A WS2812 data line isn't PWM, but it switches fast too, so a meter shows its average. That's why a <em>working</em> data pin can read 1–2 V. To see what a fast signal really does, you need a scope or a cheap logic analyser.</p>
   </div>
   <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
     <span class="label">On the bench</span>
@@ -2170,7 +2202,7 @@
   </div>
 
   <h3 id="flyback">Flyback diodes: coils fight back</h3>
-  <p><b>Switch on:</b> current flows from + through the relay coil and transistor to ground. The coil stores energy in its magnetic field. A diode across the coil with its <b>stripe (cathode) toward +</b> is reverse-biased, so it doesn't short the supply.</p>
+  <p><b>Switch on:</b> current flows from + through the relay coil and transistor to ground. The coil stores energy in its magnetic field. A diode across the coil with its <b>stripe (cathode) toward +</b> is reverse-biased (wired backwards to normal flow, so it blocks and doesn't short the supply).</p>
   <p><b>Switch off:</b> current through the coil still flows in the same direction at first. The coil's lower end rises above + until the diode conducts. Now current loops through the coil and back through the diode while it decays. Without that path, the voltage can rise high enough to damage the transistor.</p>
 
   <div class="widget" id="w-fly">
@@ -2186,6 +2218,7 @@
         <defs><clipPath id="fly-clip"><rect id="fly-cliprect" x="50" y="10" width="0" height="180"/></clipPath></defs>
         <g id="fly-axes"></g>
         <g clip-path="url(#fly-clip)"><path id="fly-i" fill="none" stroke="#cf5a0c" stroke-width="2"/><path id="fly-v" fill="none" stroke="#1f5fae" stroke-width="2.5"/></g>
+        <text id="fly-ilbl" class="lbl-s" fill="#9c4206"></text>
         <text id="fly-note" class="lbl-s" fill="#8a1c22"></text>
       </svg></div>
     </div>
@@ -2218,6 +2251,8 @@
       const mi = makeMap(box, [-0.5, 3], [0, 0.18]);
       $('#fly-v').setAttribute('d', pathFrom(m, c.V));
       $('#fly-i').setAttribute('d', pathFrom(mi, c.I));
+      const ilbl = $('#fly-ilbl');
+      ilbl.textContent = 'coil current: ~71 mA'; ilbl.setAttribute('x', box.x + 8); ilbl.setAttribute('y', mi.y(I0) - 6);
       $('#fly-cliprect').setAttribute('width', box.w * reveal);
       const note = $('#fly-note');
       if (!diode && reveal > 0.2) { note.textContent = '← clamped by MOSFET breakdown (~35 V). Without it: ~3,000 V'; note.setAttribute('x', m.x(0.25)); note.setAttribute('y', m.y(Vav) - 4); }
@@ -2367,7 +2402,7 @@
     <tbody>
       <tr><td>When it conducts</td><td>Once, after each switch-off</td><td>Every cycle, 150,000 or more times a second</td></tr>
       <tr><td>Where the coil's energy goes</td><td>Heat in the coil and diode</td><td>Into the output cap and load</td></tr>
-      <tr><td>Diode to use</td><td>Rated ≥ coil/load current: 1N4148/1N4007 for small relays; SS34 or 1N5822 for multi-amp motors</td><td>Schottky (SS34, SS54): fast, only ~0.4&nbsp;V lost</td></tr>
+      <tr><td>Diode to use</td><td>Rated ≥ coil/load current: 1N4148/1N4007 for small relays; SS34 or 1N5822 for multi-amp motors</td><td>Schottky (a fast, low-drop diode like SS34 or SS54): only ~0.4&nbsp;V lost</td></tr>
     </tbody>
   </table></div>
   <p><b>Why 12 V × duty?</b> The inductor and cap smooth the switch node's 0/12 V square wave into its average, just as the multimeter averaged PWM in the <a href="#pwm">PWM widget</a>. The buck's controller adjusts the duty all the time to hold 5 V as the load and input change. An LM2596 switches at a fixed 150 kHz. An MP1584 runs at up to 1.5 MHz, so it needs a much smaller inductor.</p>
@@ -2444,11 +2479,11 @@
       }
       $('#lv-g').innerHTML = s;
       const el = $('#lv-verdict');
-      if (!res.ok) verdict(el, 'bad', `<b>Short by ${(-res.margin).toFixed(2)} V.</b> The input might still read HIGH, but this signal falls below the modeled requirement.`);
-      else if (mode === 'diode') verdict(el, 'warn', `<b>First-pixel margin: ${res.margin.toFixed(2)} V in this model.</b> A diode's drop varies, and lowering the first pixel's supply also lowers its output. This check does not cover the next pixel. Prefer a level shifter.`);
-      else if (res.margin < 0.4) verdict(el, 'warn', `<b>Small modeled margin (${res.margin.toFixed(2)} V).</b> Noise or voltage drop in the ground return can use up that margin.`);
-      else if (mode === 'ahct') verdict(el, 'ok', `<b>Modeled HIGH margin: ${res.margin.toFixed(2)} V at the weaker link.</b> The shifter accepts a lower HIGH and then drives the strip from its own supply rail.`);
-      else verdict(el, 'ok', `<b>Modeled HIGH margin: ${res.margin.toFixed(2)} V.</b> Raise the strip's supply and watch its required input HIGH rise too.`);
+      if (!res.ok) verdict(el, 'bad', `<b>Short by ${(-res.margin).toFixed(2)} V.</b> The strip might still happen to work on your desk, but you're below its guaranteed HIGH threshold.`);
+      else if (mode === 'diode') verdict(el, 'warn', `<b>First-pixel margin: ${res.margin.toFixed(2)} V.</b> A diode's drop shifts with temperature and current, and lowering the first pixel's supply also lowers its output to the second pixel. Prefer a level shifter.`);
+      else if (res.margin < 0.4) verdict(el, 'warn', `<b>Thin margin (${res.margin.toFixed(2)} V).</b> Noise or a slight ground voltage drop can wipe that out.`);
+      else if (mode === 'ahct') verdict(el, 'ok', `<b>${res.margin.toFixed(2)} V of margin at the weaker link.</b> The shifter comfortably reads 3.3 V and drives a crisp 5 V signal into the strip.`);
+      else verdict(el, 'ok', `<b>${res.margin.toFixed(2)} V of margin.</b> Raise the strip's supply and watch its required HIGH threshold climb too.`);
     }
     initSeg(modeSeg, update); vdd.addEventListener('input', update); voh.addEventListener('input', update); update();
   })();
@@ -2520,7 +2555,7 @@
     <li><b>Power and ground buses first.</b> Run tinned wire along two edges for 5 V and GND. Keep the strip's high-current feed and return off the logic board, as in the <a href="#wiring">wiring example</a>.</li>
     <li><b>Solder in stages, test each stage.</b> Power section → check rails with the meter → logic → check → outputs. Finding a fault in 10 joints is easy. In 200 it's misery.</li>
     <li><b>Mark orientation before you flip.</b> Mark the same board edge on both sides and mark pin 1. Draw the solder-side view using that edge and your chosen flip direction.</li>
-    <li><b>Check every net with power off.</b> Probe from one end of each wire link to the other and tick it off. Check neighboring pads that should be separate, especially 5 V and GND, before installing removable modules.</li>
+    <li><b>Check every net with power off.</b> Probe from one end of each wire link to the other and tick it off. Check neighbouring pads that should be separate, especially 5 V and GND, before installing removable modules.</li>
   </ol>
   <div class="callout warn">
     <span class="label">Three faults behind most perfboard bugs</span>
@@ -2532,7 +2567,7 @@
   </div>
   <div class="grid2">
     <div class="mini-card"><h4>Joining techniques</h4><p class="small"><b>Solder bridge</b> for 1–2 hole hops. <b>Bare tinned wire</b> (a resistor leg offcut is perfect) for straight runs and buses. <b>Insulated thin wire</b> (30 AWG wire-wrap / Kynar) for anything that crosses another connection. Heavy current: thicker wire, laid flat along pads and soldered every few holes.</p></div>
-    <div class="mini-card"><h4>Stripboard vs perfboard</h4><p class="small"><b>Perfboard</b> (isolated pads): flexible, more wiring. <b>Stripboard</b> (copper rows): less wiring, but you must cut strips. Under a DIP IC, cut the strip between the two pin rows by twisting a 3–4 mm drill bit by hand. Forget one cut and two pins short.</p></div>
+    <div class="mini-card"><h4>Stripboard vs perfboard</h4><p class="small"><b>Perfboard</b> (isolated pads): flexible, more wiring. <b>Stripboard</b> (copper rows): less wiring, but you must cut strips. Under a DIP IC (a through-hole chip with two rows of legs), cut the strip between the two pin rows by twisting a 3–4 mm drill bit by hand. Forget one cut and two pins short.</p></div>
   </div>
   <div class="callout tip">
     <span class="label">Small habits that fix most perfboard pain</span>
@@ -2724,7 +2759,7 @@
     <li><b>Pinout.</b> Check the package you actually bought: small packages like SOT-23 or QFN often use a different pin order from the SOIC/DIP version.</li>
     <li><b>Absolute maximum ratings.</b> Lines you must never cross. They're limits, not design targets.</li>
     <li><b>Recommended operating conditions.</b> Where the part is designed to live. Stay inside these.</li>
-    <li><b>Electrical characteristics.</b> Read the <em>test conditions</em> next to each number. Design to guaranteed <b>min/max</b> where available. A typical value describes representative behavior, not a guaranteed limit or a stated percentile.</li>
+    <li><b>Electrical characteristics.</b> Read the <em>test conditions</em> next to each number. Design to guaranteed <b>min/max</b> where available: a typical value is only a rough middle-of-the-pack number, not a guarantee.</li>
     <li><b>Typical application circuit.</b> Start here, then check that its supply, load, component values and layout match your use.</li>
     <li><b>Layout guidelines</b> (for regulators and anything fast). Follow them if you design a PCB.</li>
   </ol>
@@ -2759,9 +2794,9 @@
       vgs: ['V<sub>GS</sub> ±12 V: the gate limit', 'The gate oxide is microscopically thin. Exceed this and it punctures, permanently.', 'Use it: 3.3 V or 5 V from a GPIO is fine. A 12 V rail sits right at the limit with zero margin, and any spike above it can destroy the gate. Don\'t drive this part from 12 V. Many TO-220 parts allow ±20 V.'],
       id: ['I<sub>D</sub> 5.7 A: a rating under specific conditions', 'The current rating assumes the datasheet\'s mounting and ambient conditions. A small perfboard pad may cool the part much less effectively.', 'Use it as a limit, then estimate junction temperature: ambient + I² × R<sub>DS(on)</sub> × R<sub>θJA</sub>. Check the thermal resistance against your mounting.'],
       pd: ['P<sub>D</sub> 1.0 W: how much heat it can shed', 'Also measured with good copper area around it. With minimal copper, real-world is lower.', 'Use it: stay under about half. If I² × R gives more than ~0.5 W, step up to a bigger package.'],
-      rth: ['R<sub>θJA</sub> 125 °C/W: degrees per watt', 'This is the steady-state temperature rise per watt under the datasheet\'s board and airflow conditions.', 'Example: 0.5 W × 125 °C/W ≈ 63 °C rise. At 25 °C ambient, expect about 88 °C junction temperature under those mounting conditions. Check against the part\'s limit and allow margin.'],
+      rth: ['R<sub>θJA</sub> 125 °C/W: degrees per watt', 'Steady-state temperature rise per watt on the datasheet\'s test board. With minimal copper on perfboard, expect it to run hotter.', 'Example: 0.5 W × 125 °C/W ≈ 63 °C rise. At 25 °C room temperature, that puts the silicon around 88 °C. Leave generous margin below the 150 °C limit.'],
       vth: ['V<sub>GS(th)</sub> 0.65–1.45 V: where it <em>starts</em> to conduct', 'Look at the condition: I<sub>D</sub> = 250 µA. That\'s a quarter of a milliamp. At threshold the part is barely awake, not on.', 'Use it: only as a sanity check. It tells you a floating gate near 1 V could partly turn it on, which is why you add the pull-down.'],
-      rds: ['R<sub>DS(on)</sub>: on-resistance at a stated gate voltage', 'If your driver guarantees at least 2.5 V at the gate relative to the source, use this example part\'s 2.5 V specification rather than assuming the 4.5 V one applies.', 'At 3 A and 40 mΩ, conduction loss is 9 × 0.04 = 0.36 W at the stated test conditions. Check how resistance changes with temperature before judging the heat.'],
+      rds: ['R<sub>DS(on)</sub>: on-resistance at a stated gate voltage', 'If your driver guarantees at least 2.5 V at the gate relative to the source, design around the 2.5 V row (40 mΩ), not the 4.5 V one.', 'At 3 A and 40 mΩ, conduction heat is 9 × 0.04 = 0.36 W at room temperature. Remember R<sub>DS(on)</sub> creeps up as the chip gets warm, so leave margin.'],
       ciss: ['C<sub>iss</sub> 630 pF: the gate is a capacitor', 'To switch, the GPIO has to charge and discharge this. Fine at on/off speeds. It matters at PWM speeds in the tens of kHz and up.', 'Use it: it\'s why a gate resistor slows the edge (RC again), and why fast PWM uses dedicated gate driver chips.'],
       idss: ['I<sub>DSS</sub> 1 µA: leakage when off', 'Even "off", a tiny current flows. Usually irrelevant for LEDs. A very efficient LED can glow faintly at µA levels, but check for a floating gate first.', 'Use it: matters only for battery projects that switch loads off for months.'],
     };
@@ -2847,6 +2882,7 @@
   <div class="table-wrap" data-scroll-label="Rules of thumb"><table class="cheat-table"><thead><tr><th>Topic</th><th>Rule of thumb</th><th>Learn it</th></tr></thead><tbody>
     <tr><td>LED resistor</td><td>R = (V<sub>s</sub> − V<sub>f</sub>) ÷ I. Use V<sub>f</sub> near your target current, round up, and check worst-case current and watts.</td><td><a href="#leds">Go to section</a></td></tr>
     <tr><td>Mental Ohm's law</td><td>Volts across a resistor ÷ kΩ = mA through it. Resistive heating in watts = I² × R (amps and ohms).</td><td><a href="#basics">Go to section</a></td></tr>
+    <tr><td>Units &amp; prefixes</td><td>Every step (M → k → base → m → µ → n → p) shifts the decimal 3 places. 100 nF = 0.1 µF · 40 mΩ = 0.04 Ω.</td><td><a href="#units">Go to section</a></td></tr>
     <tr><td>Pull-ups</td><td>10 kΩ for buttons, 4.7 kΩ for I²C. MOSFET gate pull-down: 10 kΩ.</td><td><a href="#pullups">Go to section</a></td></tr>
     <tr><td>ESP32 pins</td><td>Check your variant's input thresholds, output drive, pinout and ADC range. Don't assume a 3.3 V pin tolerates 5 V.</td><td><a href="#pullups">Go to section</a></td></tr>
     <tr><td>Dividers</td><td>Calculate for the highest input voltage. A load across the bottom resistor lowers the output.</td><td><a href="#dividers">Go to section</a></td></tr>
@@ -2868,7 +2904,7 @@
 
   <h3>Where to go next</h3>
   <ul>
-    <li><b>Falstad circuit simulator</b> (falstad.com/circuit): draw any circuit from this page and watch current flow. The best free toy in electronics.</li>
+    <li><b><a href="https://www.falstad.com/circuit/">Falstad circuit simulator</a></b> (falstad.com/circuit): draw any circuit from this page and watch current flow. The best free toy in electronics.</li>
     <li><b>"Make: Electronics"</b> (Charles Platt): hands-on, experiment by experiment. Pairs well with your breadboard.</li>
     <li><b>"Practical Electronics for Inventors"</b> (Scherz &amp; Monk): the reference to keep on the desk.</li>
     <li><b>"The Art of Electronics"</b> (Horowitz &amp; Hill): the bible, for when you want depth.</li>
@@ -3098,6 +3134,8 @@
     if (event.key === 'Escape' && toc.classList.contains('open')) { setMenu(false); menuBtn.focus(); }
   });
   matchMedia('(max-width: 960px)').addEventListener('change', () => setMenu(false));
+  const openTargetDetails = () => { const el = location.hash && document.getElementById(location.hash.slice(1)); if (el?.matches('details')) el.open = true; };
+  addEventListener('hashchange', openTargetDetails); openTargetDetails();
 </script>
 </body>
 </html>
