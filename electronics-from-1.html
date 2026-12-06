@@ -167,6 +167,15 @@
   .sym-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 12px; text-align: center; font-size: 13.5px; color: var(--muted); }
   .sym-card svg { width: 80px; height: 48px; display: block; margin: 0 auto 6px; }
   .sym-card b { display: block; font-family: var(--din); font-size: 14.5px; color: var(--ink); margin-bottom: 2px; }
+  .unit-step { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0 16px; display: grid; gap: 10px; }
+  .unit-readout { font-family: var(--din); font-size: 24px; font-variant-numeric: tabular-nums; color: var(--signal-dark); }
+  .px-bar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 8px 10px; background: #1d2a2f; border-radius: 8px; }
+  .px-bar i { display: block; height: 18px; border-radius: 4px; background: #3b474d; transition: background .12s, box-shadow .12s; }
+  .dbg-actions { display: grid; gap: 8px; }
+  .dbg-actions button { text-align: left; }
+  .dbg-log { display: grid; gap: 6px; margin-top: 8px; }
+  .dbg-entry { background: var(--surface-2); border-left: 3px solid var(--signal); border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: 14.5px; }
+  .dbg-entry b { font-family: var(--din); }
 
   /* ---------- weight 2: widgets as instruments ---------- */
   .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin: 28px 0 36px; overflow: hidden; box-shadow: 0 1px 0 rgba(29,42,47,.04), 0 8px 24px -16px rgba(29,42,47,.18); }
@@ -585,6 +594,98 @@
   <p>Voltage is energy per unit of charge. Think of it like height: “the pin is at 5 V” usually means 5 V <em>relative to the circuit's ground</em>. But to measure the voltage <em>across a resistor</em>, put one meter probe on each end. If its ends measure 5 V and 2 V relative to ground, the resistor has 3 V across it.</p>
   <p>An LED strip reads its data signal relative to <em>its own ground</em>. Connect the ESP32 and strip grounds so the sender and receiver share a reference.</p>
 
+  <div class="widget" id="w-gnd">
+    <div class="widget-head"><h4>Why both boards must share a ground</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">The ESP32 (on USB) sends a clean 0 ↔ 3.3 V signal relative to its own ground. Without a ground wire between the two supplies, the strip's ground floats at a different level, so the strip sees a shifted, garbled signal.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#gnd-link": "off", "#gnd-off": 1.8}'>Missing ground (+1.8 V drift)</button><button type="button" data-try='{"#gnd-link": "off", "#gnd-off": -1.6}'>Missing ground (−1.6 V drift)</button><button type="button" data-try='{"#gnd-link": "on"}'>Connect shared GND</button></div>
+    <div class="widget-body two">
+      <div class="controls">
+        <div class="ctl"><span class="row"><span>Ground wire between ESP32 &amp; strip</span></span>
+          <div class="seg" id="gnd-link"><button data-v="off" aria-pressed="true">Disconnected</button><button data-v="on">Connected</button></div></div>
+        <label class="ctl"><span class="row"><span>Floating ground offset (strip vs ESP32)</span><output id="gnd-off-o"></output></span>
+          <input type="range" id="gnd-off" min="-2.5" max="2.5" step="0.1" value="1.8"></label>
+        <svg class="viz schematic" viewBox="0 0 300 130" role="img" aria-label="ESP32 on USB connected to an LED strip on a separate 5 volt PSU, with optional ground wire"><g id="gnd-sch"></g></svg>
+      </div>
+      <div style="display:grid;gap:10px">
+        <svg class="viz" viewBox="0 0 340 165" role="img" aria-label="Data signal as seen by the LED strip relative to its own ground"><g id="gnd-axes"></g><path id="gnd-sent" fill="none" stroke="#8b979c" stroke-width="1.5" stroke-dasharray="4 4"/><path id="gnd-seen" fill="none" stroke="#1f5fae" stroke-width="2.5"/></svg>
+        <div>
+          <div class="small muted" style="margin-bottom:4px">Strip output (supposed to show steady cool white):</div>
+          <div class="px-bar" id="gnd-px" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="readouts">
+      <div class="readout"><div class="k">ESP32 sends (vs its GND)</div><div class="v">0 ↔ 3.3 V</div></div>
+      <div class="readout"><div class="k">Ground offset</div><div class="v" id="gnd-r-off">–</div></div>
+      <div class="readout"><div class="k">Strip sees (vs strip GND)</div><div class="v" id="gnd-r-seen">–</div></div>
+    </div>
+    <div class="verdict" id="gnd-verdict"></div>
+  </div>
+  <script>
+  (() => {
+    const linkSeg = $('#gnd-link'), offIn = $('#gnd-off'), box = { x: 44, y: 12, w: 282, h: 120 };
+    const pxs = $$('#gnd-px i');
+    let glitchColors = ['#ff3b30', '#34c759', '#007aff', '#ffcc00', '#af52de', '#ff9500', '#222', '#fff'];
+    function update() {
+      const linked = segVal(linkSeg) === 'on';
+      offIn.disabled = linked;
+      const off = linked ? 0 : +offIn.value;
+      $('#gnd-off-o').textContent = linked ? '0.0 V (locked)' : (off >= 0 ? '+' : '−') + Math.abs(off).toFixed(1) + ' V';
+      const lo = -off, hi = 3.3 - off;
+      $('#gnd-r-off').textContent = (off >= 0 ? '+' : '−') + Math.abs(off).toFixed(1) + ' V';
+      $('#gnd-r-seen').textContent = `${lo.toFixed(1)} ↔ ${hi.toFixed(1)} V`;
+
+      // schematic
+      let s = `<rect x="12" y="18" width="96" height="62" rx="8" fill="#e8f0f9" stroke="#1f5fae"/>
+        <text x="60" y="44" text-anchor="middle" class="lbl-b">ESP32</text><text x="60" y="61" text-anchor="middle" class="lbl-s">USB power</text>
+        <rect x="192" y="18" width="96" height="62" rx="8" fill="#fffbe6" stroke="#b98000"/>
+        <text x="240" y="44" text-anchor="middle" class="lbl-b">LED strip</text><text x="240" y="61" text-anchor="middle" class="lbl-s">5 V PSU</text>
+        <path d="M108,38 H192" stroke="#1f5fae" stroke-width="2.5"/><text x="150" y="31" text-anchor="middle" class="lbl-s" fill="#174a88">DIN</text>
+        <path class="wire" d="M60,80 V106 M240,80 V106"/>`;
+      if (linked) {
+        s += `<path d="M60,106 H240" stroke="#1d2a2f" stroke-width="3.5"/><circle cx="60" cy="106" r="3.5" fill="#1d2a2f"/><circle cx="240" cy="106" r="3.5" fill="#1d2a2f"/>
+          <text x="150" y="122" text-anchor="middle" class="lbl-s" fill="#145b38" font-weight="700">shared GND (0 V difference)</text>`;
+      } else {
+        s += `<path d="M60,106 H125 M175,106 H240" stroke="#8b979c" stroke-width="2" stroke-dasharray="4 4"/>
+          <text x="150" y="110" text-anchor="middle" class="lbl-b" fill="#b3262d">✕</text>
+          <text x="150" y="125" text-anchor="middle" class="lbl-s" fill="#8a1c22">no ground wire</text>`;
+      }
+      $('#gnd-sch').innerHTML = s;
+
+      // waveform
+      const m = drawAxes($('#gnd-axes'), box, [0, 4], [-3, 6], [0, 1, 2, 3, 4], [-2, 0, 2, 3.3, 5], v => '', v => v + ' V', 'bits over time (dashed = sent, solid = strip sees)', '');
+      const bits = [0, 1, 0, 1, 1, 0, 1, 0];
+      const wave = shift => {
+        const pts = [];
+        bits.forEach((b, k) => { const x0 = k * 0.5, x1 = x0 + 0.5, y = (b ? 3.3 : 0) - shift; pts.push([x0, clamp(y, -3, 6)], [x1, clamp(y, -3, 6)]); });
+        return pts;
+      };
+      $('#gnd-sent').setAttribute('d', pathFrom(m, wave(0)));
+      const seenOk = linked || (lo <= 0.8 && hi >= 2.6);
+      $('#gnd-seen').setAttribute('d', pathFrom(m, wave(off)));
+      $('#gnd-seen').setAttribute('stroke', seenOk ? '#1f5fae' : '#b3262d');
+
+      // strip preview
+      pxs.forEach((px, k) => {
+        if (linked) {
+          px.style.background = '#e8f4ff'; px.style.boxShadow = '0 0 8px rgba(180,220,255,.85)';
+        } else if (seenOk) {
+          px.style.background = k % 3 === 0 ? '#ffe8a3' : '#e8f4ff'; px.style.boxShadow = '0 0 5px rgba(255,232,163,.6)';
+        } else {
+          const c = glitchColors[(k + Math.abs(Math.round(off * 10))) % glitchColors.length];
+          px.style.background = c; px.style.boxShadow = c === '#222' ? 'none' : `0 0 7px ${c}`;
+        }
+      });
+
+      const el = $('#gnd-verdict');
+      if (linked) verdict(el, 'ok', '<b>Grounds connected:</b> both boards agree on what 0 V means. The strip sees the exact 0 ↔ 3.3 V pulses the ESP32 sent.');
+      else if (seenOk) verdict(el, 'warn', `<b>No ground wire, only working by luck.</b> Right now the grounds happen to sit within ${Math.abs(off).toFixed(1)} V of each other. Touch a cable or plug in a charger and it can drift into garbage.`);
+      else verdict(el, 'bad', `<b>Garbled data.</b> The ESP32 still outputs a clean 0 ↔ 3.3 V, but relative to the strip's own ground the signal sits at ${lo.toFixed(1)} ↔ ${hi.toFixed(1)} V. The strip misreads bits and flickers random colours (or stays dark).`);
+    }
+    initSeg(linkSeg, update); offIn.addEventListener('input', update); update();
+  })();
+  </script>
+
   <h3>Rule 2: current flows in a complete loop</h3>
   <p>Current is how much charge passes a point per second. In a steady DC circuit, charge doesn't pile up or get used up. Trace a simple loop from supply +, through the load, and back to supply −. With one feed wire and one return wire, both carry the same current. At a branch, the outgoing currents add up to the incoming current. Both the feed and the return wire can drop voltage and heat up.</p>
 
@@ -712,6 +813,79 @@
     <p><b>Heat:</b> P = 12 V × 0.026 A ≈ <b>0.31 W</b>. That's more than a standard ¼ W resistor can handle, so it would overheat. Use at least a ½ W resistor (1 W gives comfortable margin), or a bigger value to cut the current.</p>
   </details>
 
+  <div class="widget" id="w-probe">
+    <div class="widget-head"><h4>Probe the loop</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
+    <p class="widget-hint">The 5 V, 1 kΩ + 4 kΩ loop from above, with a switch. Put the red and black multimeter probes on any two nodes (A, B, C or D). Then open the switch and see where the 5 V goes.</p>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#pr-red": "A", "#pr-blk": "B", "#pr-sw": "closed"}'>Across R1 (1 kΩ)</button><button type="button" data-try='{"#pr-red": "B", "#pr-blk": "C", "#pr-sw": "closed"}'>Across R2 (4 kΩ)</button><button type="button" data-try='{"#pr-red": "C", "#pr-blk": "B", "#pr-sw": "closed"}'>Swap the probes</button><button type="button" data-try='{"#pr-red": "C", "#pr-blk": "D", "#pr-sw": "open"}'>Open switch &amp; probe it</button></div>
+    <div class="widget-body two">
+      <div class="controls">
+        <div class="ctl"><span class="row"><span>Red probe (+)</span></span>
+          <div class="seg" id="pr-red"><button data-v="A">A (+5 V)</button><button data-v="B" aria-pressed="true">B (middle)</button><button data-v="C">C (switch)</button><button data-v="D">D (GND)</button></div></div>
+        <div class="ctl"><span class="row"><span>Black probe (−)</span></span>
+          <div class="seg" id="pr-blk"><button data-v="A">A (+5 V)</button><button data-v="B">B (middle)</button><button data-v="C">C (switch)</button><button data-v="D" aria-pressed="true">D (GND)</button></div></div>
+        <div class="ctl"><span class="row"><span>Switch</span></span>
+          <div class="seg" id="pr-sw"><button data-v="closed" aria-pressed="true">Closed (loop complete)</button><button data-v="open">Open (broken loop)</button></div></div>
+        <div class="meter-lcd" aria-live="polite"><div class="mode">MULTIMETER · DC V (RED − BLACK)</div><div class="reading" id="pr-lcd">+4.00 V</div></div>
+      </div>
+      <svg class="viz schematic" id="pr-svg" viewBox="0 0 360 220" role="img" aria-label="Series loop with 5 volt battery, 1 kilohm resistor, 4 kilohm resistor, switch, and nodes A, B, C, D"><g id="pr-g"></g></svg>
+    </div>
+    <div class="readouts">
+      <div class="readout"><div class="k">Loop current</div><div class="v" id="pr-i">–</div></div>
+      <div class="readout"><div class="k">Red node (vs GND)</div><div class="v" id="pr-vr">–</div></div>
+      <div class="readout"><div class="k">Black node (vs GND)</div><div class="v" id="pr-vb">–</div></div>
+    </div>
+    <div class="verdict" id="pr-verdict"></div>
+  </div>
+  <script>
+  (() => {
+    const redSeg = $('#pr-red'), blkSeg = $('#pr-blk'), swSeg = $('#pr-sw');
+    const NODES = { A: [110, 38], B: [250, 38], C: [250, 182], D: [110, 182] };
+    function update() {
+      const r = segVal(redSeg), b = segVal(blkSeg), closed = segVal(swSeg) === 'closed';
+      const V = closed ? { A: 5, B: 4, C: 0, D: 0 } : { A: 5, B: 5, C: 5, D: 0 };
+      const diff = V[r] - V[b];
+      $('#pr-i').textContent = closed ? '1.0 mA' : '0.0 mA';
+      $('#pr-vr').textContent = V[r].toFixed(2) + ' V';
+      $('#pr-vb').textContent = V[b].toFixed(2) + ' V';
+      $('#pr-lcd').textContent = (diff > 0.005 ? '+' : diff < -0.005 ? '−' : '') + Math.abs(diff).toFixed(2) + ' V';
+
+      let s = `<path class="wire" d="M58,96 V38 H144 M216,38 H282 V76 M282,144 V182 H214 M154,182 H58 V124"/>
+        <path d="M40,96 H76" stroke="#1d2a2f" stroke-width="3"/><path d="M48,124 H68" stroke="#1d2a2f" stroke-width="6"/>
+        <text x="32" y="114" text-anchor="end" class="lbl-b">5 V</text>
+        <path class="part" d="${zigH(38, 144, 216)}"/><text x="180" y="22" text-anchor="middle" class="lbl-b">R1 · 1 kΩ</text>
+        <path class="part" d="${zig(282, 76, 144)}"/><text x="298" y="114" class="lbl-b">R2</text><text x="298" y="130" class="lbl-s">4 kΩ</text>
+        <circle cx="154" cy="182" r="3" fill="#fff" stroke="#1d2a2f" stroke-width="2"/><circle cx="214" cy="182" r="3" fill="#fff" stroke="#1d2a2f" stroke-width="2"/>
+        <path class="part" d="${closed ? 'M154,182 H214' : 'M154,182 L208,162'}"/>
+        <text x="184" y="204" text-anchor="middle" class="lbl-s">switch (${closed ? 'closed' : 'open'})</text>`;
+      if (closed) s += `<path class="flow-halo" d="M58,96 V38 H282 V182 H58 V124"/><path class="flow" d="M58,96 V38 H282 V182 H58 V124"/>`;
+
+      // nodes + probes
+      Object.entries(NODES).forEach(([k, [x, y]]) => {
+        const isR = k === r, isB = k === b;
+        s += `<g class="sp-item" data-node="${k}" tabindex="0" role="button" aria-label="Move red probe to node ${k} (${V[k].toFixed(1)} V)">
+          <circle cx="${x}" cy="${y}" r="12" fill="${isR && isB ? '#e8f0f9' : isR ? '#fbe8e9' : isB ? '#e3eae7' : '#fff'}" stroke="${isR ? '#c42b2b' : isB ? '#1d2a2f' : '#8b979c'}" stroke-width="${isR || isB ? 2.5 : 1.5}"/>
+          <text x="${x}" y="${y + 4.5}" text-anchor="middle" class="lbl-b" fill="${isR ? '#c42b2b' : '#1d2a2f'}">${k}</text>
+        </g>`;
+        if (isR) s += `<text x="${x}" y="${y < 100 ? y - 16 : y + 26}" text-anchor="middle" font-size="11" font-weight="700" fill="#c42b2b">+ RED</text>`;
+        if (isB) s += `<text x="${x}" y="${y < 100 ? y + 26 : y - 16}" text-anchor="middle" font-size="11" font-weight="700" fill="#1d2a2f">− BLK</text>`;
+      });
+      $('#pr-g').innerHTML = s;
+
+      const el = $('#pr-verdict');
+      if (r === b) verdict(el, 'warn', `<b>Both probes are on node ${r}, so the difference is 0.00 V.</b> Voltage is always between two points.`);
+      else if (!closed && ((r === 'C' && b === 'D') || (r === 'D' && b === 'C'))) verdict(el, 'ok', `<b>Full ${Math.abs(diff).toFixed(2)} V across the open switch!</b> With the loop broken, 0 mA flows, so R1 and R2 drop 0 V each (I × R = 0). That puts the whole supply voltage across the break, a classic debugging clue.`);
+      else if (!closed && Math.abs(diff) < 0.01) verdict(el, 'ok', `<b>0.00 V across the resistor while the switch is open.</b> No current flows, so V = 0 mA × R = 0 V. Both ends of the resistor sit at 5 V.`);
+      else if (diff < 0) verdict(el, 'ok', `<b>Negative reading (${diff.toFixed(2)} V): probes are swapped.</b> The minus sign simply means the red probe is at a lower voltage than the black probe. Nothing is wrong with the circuit.`);
+      else if (closed && r === 'A' && b === 'B') verdict(el, 'ok', `<b>+1.00 V across R1 (1 kΩ).</b> At 1 mA, V = 0.001 A × 1,000 Ω = 1 V. Notice neither probe needed to touch GND.`);
+      else if (closed && r === 'B' && (b === 'C' || b === 'D')) verdict(el, 'ok', `<b>+4.00 V across R2 (4 kΩ).</b> Together with R1's 1 V drop, 1 V + 4 V = 5 V around the whole loop.`);
+      else verdict(el, 'ok', `<b>Node ${r} (${V[r].toFixed(1)} V) minus node ${b} (${V[b].toFixed(1)} V) = +${diff.toFixed(2)} V.</b>`);
+    }
+    $('#pr-svg').addEventListener('click', e => { const n = e.target.closest('[data-node]'); if (n) { setSeg(redSeg, n.dataset.node); update(); } });
+    $('#pr-svg').addEventListener('keydown', e => { const n = e.target.closest('[data-node]'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSeg(redSeg, n.dataset.node); update(); } });
+    initSeg(redSeg, update); initSeg(blkSeg, update); initSeg(swSeg, update); update();
+  })();
+  </script>
+
   <h3>How to read the diagrams</h3>
   <p>Every diagram on this page uses the same colours:</p>
   <div class="legend"><span><i style="border-color:#c42b2b"></i>+ supply rail</span><span><i style="border-color:#1d2a2f"></i>ground (GND)</span><span><i style="border-color:#1f5fae"></i>signal or measurement</span><span><i class="dot" style="background:#cf5a0c"></i>current flowing</span></div>
@@ -730,6 +904,39 @@
   <details id="units">
     <summary>Units and prefixes: mA, kΩ, µF, nF, pF</summary>
     <p>Electronics spans huge ranges, from microamps to megaohms. Every step down the table shifts the decimal point by <b>three places</b> (× or ÷ 1,000):</p>
+    <div class="unit-step" id="w-units">
+      <div class="seg" id="un-item"><button data-v="cap" aria-pressed="true">100 nF cap</button><button data-v="res">4.7 kΩ resistor</button><button data-v="cur">5 mA LED</button><button data-v="rds">40 mΩ MOSFET</button></div>
+      <label class="ctl"><span class="row"><span>Step prefix (each notch = ×1,000 or ÷1,000)</span><output id="un-p-o"></output></span><input type="range" id="un-step" min="0" max="4" step="1" value="3"></label>
+      <div class="unit-readout" id="un-val">100 nF</div>
+      <div class="small muted" id="un-note">Same physical value, just written with a different prefix.</div>
+    </div>
+    <script>
+    (() => {
+      const ITEMS = {
+        cap: { unit: 'F', base: 1e-7, steps: [[1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']], def: 3 },
+        res: { unit: 'Ω', base: 4700, steps: [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm']], def: 1 },
+        cur: { unit: 'A', base: 0.005, steps: [[1, ''], [1e-3, 'm'], [1e-6, 'µ']], def: 1 },
+        rds: { unit: 'Ω', base: 0.04, steps: [[1e3, 'k'], [1, ''], [1e-3, 'm']], def: 2 },
+      };
+      const seg = $('#un-item'), rng = $('#un-step');
+      const fmt = n => {
+        if (n >= 1000) return Math.round(n).toLocaleString('en-US');
+        if (n >= 1) return Number(n.toPrecision(4)).toString();
+        return n.toFixed(Math.min(9, Math.max(1, Math.ceil(-Math.log10(n)) + 1))).replace(/0+$/, '').replace(/\.$/, '');
+      };
+      function sync(resetIdx) {
+        const it = ITEMS[segVal(seg)];
+        rng.max = it.steps.length - 1;
+        if (resetIdx) rng.value = it.def;
+        const [f, p] = it.steps[+rng.value];
+        const v = it.base / f;
+        $('#un-p-o').textContent = (p || 'base ') + it.unit;
+        $('#un-val').textContent = fmt(v) + ' ' + p + it.unit;
+        $('#un-note').textContent = 'Also equals: ' + it.steps.map(([ff, pp]) => fmt(it.base / ff) + ' ' + pp + it.unit).join(' = ');
+      }
+      initSeg(seg, () => sync(true)); rng.addEventListener('input', () => sync(false)); sync(true);
+    })();
+    </script>
     <div class="table-wrap" data-scroll-label="SI prefixes"><table>
       <thead><tr><th>Prefix</th><th>Name</th><th>Factor</th><th>Common examples</th></tr></thead>
       <tbody>
@@ -815,7 +1022,7 @@
   <div class="widget" id="w-led">
     <div class="widget-head"><h4>LED resistor calculator, with the "why" plotted</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
     <p class="widget-hint">The curve shows the example LED's current at each <em>LED voltage</em>. The calculator reads V<sub>f</sub> from that curve at your target current, then rounds the resistor up. The dashed line shows the current through that resistor with the voltage left over. Where the lines cross, both parts carry the same current.</p>
-    <div class="try"><span>Try:</span><button type="button" data-try='{"#led-vs": "12", "#led-col": "red", "#led-i": 30, "#led-nores": false}'>12 V at 30 mA</button><button type="button" data-try='{"#led-vs": "3.3", "#led-col": "white", "#led-i": 10, "#led-nores": false}'>White LED on 3.3 V</button><button type="button" data-try='{"#led-vs": "5", "#led-col": "red", "#led-i": 10, "#led-nores": true}'>Remove the resistor</button></div>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#led-vs": "12", "#led-col": "red", "#led-i": 30, "#led-dvf": 0, "#led-nores": false}'>12 V at 30 mA</button><button type="button" data-try='{"#led-vs": "3.3", "#led-col": "white", "#led-i": 10, "#led-dvf": -0.15, "#led-nores": false}'>White on 3.3 V (−0.15 V shift)</button><button type="button" data-try='{"#led-vs": "5", "#led-col": "red", "#led-i": 10, "#led-dvf": -0.15, "#led-nores": false}'>Red on 5 V (same shift)</button><button type="button" data-try='{"#led-vs": "5", "#led-col": "red", "#led-i": 10, "#led-dvf": 0, "#led-nores": true}'>Remove the resistor</button></div>
     <div class="widget-body two">
       <div class="controls">
         <div class="ctl"><span class="row"><span>Supply voltage</span></span>
@@ -824,6 +1031,8 @@
           <div class="seg" id="led-col"><button data-v="red" aria-pressed="true">Red 2.0</button><button data-v="yellow">Yellow 2.1</button><button data-v="green">Green 3.0</button><button data-v="blue">Blue 3.1</button><button data-v="white">White 3.1</button></div></div>
         <label class="ctl"><span class="row"><span>Target current</span><output id="led-i-o"></output></span>
           <input type="range" id="led-i" min="1" max="30" step="1" value="10"></label>
+        <label class="ctl"><span class="row"><span>V<sub>f</sub> shift (part variation / heat)</span><output id="led-dvf-o"></output></span>
+          <input type="range" id="led-dvf" min="-0.2" max="0.2" step="0.05" value="0"></label>
         <label class="check"><input type="checkbox" id="led-nores"> Remove the resistor</label>
         <svg viewBox="0 0 220 90" style="width:100%;max-width:260px" aria-hidden="true">
           <defs><filter id="led-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>
@@ -835,9 +1044,10 @@
           <text x="100" y="58" class="lbl-s" id="led-blbl2"></text>
         </svg>
       </div>
-      <svg class="viz" id="led-plot" viewBox="0 0 320 200" role="img" aria-label="LED I-V curve with resistor load line">
+      <svg class="viz" id="led-plot" viewBox="0 0 320 200" role="img" aria-label="LED I-V curve with resistor load line and ±0.2 volt tolerance band">
         <defs><clipPath id="led-clip"><rect x="46" y="10" width="258" height="150"/></clipPath></defs>
         <g id="led-axes"></g>
+        <path id="led-band" stroke="none" opacity="0.16" clip-path="url(#led-clip)"/>
         <path id="led-curve" fill="none" stroke-width="2.5" clip-path="url(#led-clip)"/>
         <path id="led-load" fill="none" stroke="#55636a" stroke-width="1.5" stroke-dasharray="5 4" clip-path="url(#led-clip)"/>
         <circle id="led-op" r="5" fill="#fff" stroke="#1d2a2f" stroke-width="2"/>
@@ -847,7 +1057,7 @@
     <div class="readouts">
       <div class="readout"><div class="k">Nominal R</div><div class="v" id="led-r">–</div></div>
       <div class="readout"><div class="k">Standard value (round up)</div><div class="v" id="led-rstd">–</div></div>
-      <div class="readout"><div class="k">Model current</div><div class="v" id="led-ia">–</div></div>
+      <div class="readout"><div class="k">Actual current</div><div class="v" id="led-ia">–</div></div>
       <div class="readout"><div class="k">Resistor power</div><div class="v" id="led-pr">–</div></div>
     </div>
     <div class="verdict" id="led-verdict"></div>
@@ -856,7 +1066,7 @@
   (() => {
     const VF = { red: 2.0, yellow: 2.1, green: 3.0, blue: 3.1, white: 3.1 };
     const COL = { red: '#c42b2b', yellow: '#f5c211', green: '#2ec27e', blue: '#1f5fae', white: '#a8c8ff' };
-    const vsSeg = $('#led-vs'), colSeg = $('#led-col'), iIn = $('#led-i'), noRes = $('#led-nores');
+    const vsSeg = $('#led-vs'), colSeg = $('#led-col'), iIn = $('#led-i'), dvfIn = $('#led-dvf'), noRes = $('#led-nores');
     // Toy LED model: 20 mA at Vf, ×e every 80 mV. Steep enough to show the point.
     const slope = 0.08, referenceCurrent = 0.02;
     const ledI = (v, vf) => referenceCurrent * Math.exp((v - vf) / slope);
@@ -867,11 +1077,13 @@
     }
     const box = { x: 46, y: 10, w: 258, h: 150 };
     function update() {
-      const vs = +segVal(vsSeg), col = segVal(colSeg), vf = VF[col], target = +iIn.value / 1000;
+      const vs = +segVal(vsSeg), col = segVal(colSeg), vfNom = VF[col], dvf = +dvfIn.value, vf = vfNom + dvf, target = +iIn.value / 1000;
       $('#led-i-o').textContent = iIn.value + ' mA';
-      const targetVf = vf + slope * Math.log(target / referenceCurrent);
+      $('#led-dvf-o').textContent = dvf === 0 ? '0.00 V (nominal)' : (dvf > 0 ? '+' : '−') + Math.abs(dvf).toFixed(2) + ' V';
+      const targetVf = vfNom + slope * Math.log(target / referenceCurrent);
       const headroom = vs - targetVf, dead = noRes.checked;
       const R = dead ? 0.5 : headroom / target, Rstd = dead ? 0.5 : eUp(R);
+      const opNom = solve(vs, vfNom, Rstd);
       const op = solve(vs, vf, Rstd), Pr = op.i * op.i * Rstd;
       $('#led-r').textContent = dead ? '—' : si(R, 'Ω');
       $('#led-rstd').textContent = dead ? 'none' : si(Rstd, 'Ω');
@@ -879,12 +1091,19 @@
       $('#led-pr').textContent = dead ? '—' : si(Pr, 'W');
 
       // plot
-      const xmax = Math.max(vs, vf + 0.6), xr = [0, xmax], yr = [0, 40];
-      const m = drawAxes($('#led-axes'), box, xr, yr, ticks(0, xmax, xmax > 6 ? 2 : 1), [0, 10, 20, 30, 40], v => v + ' V', v => v + ' mA', 'voltage across the LED', '');
-      const pts = [];
-      for (let v = 0; v <= xmax; v += xmax / 400) { const i = ledI(v, vf) * 1000; pts.push([v, Math.min(i, 60)]); if (i > 60) break; }
-      $('#led-curve').setAttribute('d', pathFrom(m, pts));
-      $('#led-curve').setAttribute('stroke', COL[col] === '#a8c8ff' ? '#6a8fd0' : COL[col]);
+      const xmax = Math.max(vs, vfNom + 0.6), xr = [0, xmax], yr = [0, 40];
+      const m = drawAxes($('#led-axes'), box, xr, yr, ticks(0, xmax, xmax > 6 ? 2 : 1), [0, 10, 20, 30, 40], v => v + ' V', v => v + ' mA', 'voltage across the LED (shaded = ±0.2 V spread)', '');
+      const curvePts = vfVal => {
+        const out = [];
+        for (let v = 0; v <= xmax; v += xmax / 300) { const i = ledI(v, vfVal) * 1000; out.push([v, Math.min(i, 60)]); if (i > 60) break; }
+        return out;
+      };
+      const strokeCol = COL[col] === '#a8c8ff' ? '#6a8fd0' : COL[col];
+      const loPts = curvePts(vfNom - 0.2), hiPts = curvePts(vfNom + 0.2);
+      $('#led-band').setAttribute('d', pathFrom(m, loPts.concat([...hiPts].reverse())) + 'Z');
+      $('#led-band').setAttribute('fill', strokeCol);
+      $('#led-curve').setAttribute('d', pathFrom(m, curvePts(vf)));
+      $('#led-curve').setAttribute('stroke', strokeCol);
       $('#led-load').setAttribute('d', pathFrom(m, [[0, vs / Rstd * 1000], [vs, 0]]));
       const opEl = $('#led-op');
       if (op.i * 1000 <= 40) { opEl.style.display = ''; opEl.setAttribute('cx', m.x(op.v)); opEl.setAttribute('cy', m.y(op.i * 1000)); $('#led-optext').textContent = 'operating point: ' + si(op.i, 'A'); }
@@ -901,15 +1120,17 @@
       $('#led-blbl').textContent = dead ? 'no current control' : b < 0.15 ? 'dim' : b < 0.6 ? 'clearly lit' : 'bright';
       $('#led-blbl2').textContent = dead ? 'risk of LED damage' : 'at ' + si(op.i, 'A');
 
+      const pct = Math.abs((op.i - opNom.i) / Math.max(opNom.i, 1e-6) * 100);
+      const shiftNote = dvf !== 0 ? ` Shifting V<sub>f</sub> by ${(dvf > 0 ? '+' : '−') + Math.abs(dvf).toFixed(2)} V moved current from ${si(opNom.i, 'A')} to <b>${si(op.i, 'A')}</b> (${pct.toFixed(0)} % change).` : '';
       const el = $('#led-verdict');
       if (dead) verdict(el, 'bad', `<b>No series resistor or current limit.</b> Small changes in supply voltage or temperature can send current sky-high and burn out the LED. Don't try this on a fixed-voltage supply.`);
-      else if (headroom < 0.6) verdict(el, 'warn', `<b>Only ${headroom.toFixed(1)} V of headroom.</b> A small shift in forward voltage eats up a big chunk of the resistor's drop, so brightness will vary wildly from LED to LED. Use a lower-V<sub>f</sub> LED or a higher supply.`);
-      else if (Pr > 0.25) verdict(el, 'bad', `<b>${si(Pr, 'W')} into the resistor.</b> That's over a standard ¼ W rating, so it will overheat. Use a ½ W+ resistor or lower the current.`);
-      else if (Pr > 0.125) verdict(el, 'warn', `<b>${si(Pr, 'W')} into the resistor.</b> Over half a ¼ W rating, so it will run warm. Leave headroom if it's in an enclosure.`);
-      else verdict(el, 'ok', `<b>One loop, two voltage drops:</b> about ${op.v.toFixed(2)} V across the LED and ${(vs - op.v).toFixed(2)} V across the ${si(Rstd, 'Ω')} resistor, carrying about ${si(op.i, 'A')}.`);
+      else if (headroom < 0.6) verdict(el, 'warn', `<b>Only ${headroom.toFixed(1)} V of headroom.</b> A small shift in forward voltage eats up a big chunk of the resistor's drop, so brightness varies wildly from LED to LED.${shiftNote} Use a lower-V<sub>f</sub> LED or a higher supply.`);
+      else if (Pr > 0.25) verdict(el, 'bad', `<b>${si(Pr, 'W')} into the resistor.</b> That's over a standard ¼ W rating, so it will overheat. Use a ½ W+ resistor or lower the current.${shiftNote}`);
+      else if (Pr > 0.125) verdict(el, 'warn', `<b>${si(Pr, 'W')} into the resistor.</b> Over half a ¼ W rating, so it will run warm. Leave headroom if it's in an enclosure.${shiftNote}`);
+      else verdict(el, 'ok', `<b>One loop, two voltage drops:</b> about ${op.v.toFixed(2)} V across the LED and ${(vs - op.v).toFixed(2)} V across the ${si(Rstd, 'Ω')} resistor, carrying about ${si(op.i, 'A')}.${shiftNote}`);
     }
     initSeg(vsSeg, update); initSeg(colSeg, update);
-    iIn.addEventListener('input', update); noRes.addEventListener('change', update);
+    iIn.addEventListener('input', update); dvfIn.addEventListener('input', update); noRes.addEventListener('change', update);
     update();
   })();
   </script>
@@ -1532,48 +1753,78 @@
 
   <div class="widget" id="w-rc">
     <div class="widget-head"><h4>RC charging curve</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
-    <p class="widget-hint">Your turn: with 1 µF, what resistor gives a 100 ms time constant? Calculate R = τ ÷ C, then use the graph to check when the curve reaches 63%.</p>
-    <div class="try"><span>Try:</span><button type="button" id="rc-en">ESP32 EN pin</button><button type="button" id="rc-db">Button debounce</button></div>
+    <p class="widget-hint">Drag R or C to watch the ramp stretch against a fixed 50 ms window, and see when it crosses the ESP32's 2.48 V HIGH threshold (at ≈ 1.39 τ). Your turn: with 1 µF, what resistor gives a 100 ms time constant?</p>
+    <div class="try"><span>Try:</span><button type="button" id="rc-en">ESP32 EN pin (10 ms)</button><button type="button" id="rc-db">Button debounce (10 ms)</button><button type="button" id="rc-100">Your turn: 100 ms</button></div>
     
     <div class="widget-body two">
       <div class="controls">
         <label class="ctl"><span class="row"><span>R</span><output id="rc-r-o"></output></span><input type="range" id="rc-r" min="0" max="48" step="1" data-e12="100,1000000"></label>
         <div class="ctl"><span class="row"><span>C</span></span>
-          <div class="seg" id="rc-c"><button data-v="1e-9">1 nF</button><button data-v="1e-8">10 nF</button><button data-v="1e-7" aria-pressed="true">100 nF</button><button data-v="1e-6">1 µF</button><button data-v="1e-5">10 µF</button><button data-v="1e-4">100 µF</button></div></div>
+          <div class="seg" id="rc-c"><button data-v="1e-9">1 nF</button><button data-v="1e-8">10 nF</button><button data-v="1e-7">100 nF</button><button data-v="1e-6" aria-pressed="true">1 µF</button><button data-v="1e-5">10 µF</button><button data-v="1e-4">100 µF</button></div></div>
+        <div class="ctl"><span class="row"><span>Time axis</span></span>
+          <div class="seg" id="rc-scale"><button data-v="fixed" aria-pressed="true">Fixed 50 ms window</button><button data-v="tau">Auto-fit (6 τ)</button></div></div>
       </div>
-      <svg class="viz" viewBox="0 0 340 200" role="img" aria-label="Capacitor voltage over time"><g id="rc-axes"></g>
+      <svg class="viz" viewBox="0 0 340 200" role="img" aria-label="Capacitor voltage over time with ESP32 HIGH threshold"><g id="rc-axes"></g>
+        <path id="rc-vih" fill="none" stroke="#1b7a4b" stroke-width="1.3" stroke-dasharray="4 4"/>
         <path id="rc-curve" fill="none" stroke="#1f5fae" stroke-width="2.5"/><g id="rc-marks"></g></svg>
     </div>
     <div class="readouts">
       <div class="readout"><div class="k">τ = R × C (63 %)</div><div class="v" id="rc-tau">–</div></div>
+      <div class="readout"><div class="k">Crosses HIGH (2.48 V)</div><div class="v" id="rc-high">–</div></div>
       <div class="readout"><div class="k">5 τ (~99 %, "done")</div><div class="v" id="rc-5tau">–</div></div>
     </div>
     <div class="verdict ok" id="rc-note">–</div>
   </div>
   <script>
   (() => {
-    const RV = e12Range(100, 1e6), rIn = $('#rc-r'), cSeg = $('#rc-c');
+    const RV = e12Range(100, 1e6), rIn = $('#rc-r'), cSeg = $('#rc-c'), scaleSeg = $('#rc-scale');
     rIn.max = RV.length - 1; rIn.value = RV.indexOf(10000);
-    const box = { x: 44, y: 12, w: 284, h: 150 };
+    const box = { x: 44, y: 12, w: 274, h: 150 }, VIH = 2.475, LN4 = Math.log(4);
     const fmtT = s => si(s, 's', 2);
     function update(note) {
-      const R = RV[+rIn.value], C = +segVal(cSeg), tau = R * C;
+      const R = RV[+rIn.value], C = +segVal(cSeg), tau = R * C, tHigh = tau * LN4;
+      const fixed = segVal(scaleSeg) === 'fixed';
       $('#rc-r-o').textContent = si(R, 'Ω');
-      $('#rc-tau').textContent = fmtT(tau); $('#rc-5tau').textContent = fmtT(5 * tau);
-      const m = drawAxes($('#rc-axes'), box, [0, 6], [0, 3.3], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 3.3], v => v === 0 ? '0' : v + 'τ', v => v + ' V', 'time (τ = ' + fmtT(tau) + ')', '');
-      const pts = []; for (let k = 0; k <= 120; k++) { const x = k / 20; pts.push([x, 3.3 * (1 - Math.exp(-x))]); }
+      $('#rc-tau').textContent = fmtT(tau); $('#rc-high').textContent = fmtT(tHigh); $('#rc-5tau').textContent = fmtT(5 * tau);
+      const tmax = fixed ? 0.05 : 6 * tau;
+      const m = fixed
+        ? drawAxes($('#rc-axes'), box, [0, 50], [0, 3.3], [0, 10, 20, 30, 40, 50], [0, 1, 2, 3, 3.3], v => v + ' ms', v => v + ' V', 'time (fixed 50 ms window)', '')
+        : drawAxes($('#rc-axes'), box, [0, 6], [0, 3.3], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 3.3], v => v === 0 ? '0' : v + 'τ', v => v + ' V', 'time (τ = ' + fmtT(tau) + ')', '');
+      const xMax = fixed ? 50 : 6;
+      const pts = [];
+      for (let k = 0; k <= 140; k++) {
+        const u = k / 140 * xMax;
+        const t = fixed ? u / 1000 : u * tau;
+        pts.push([u, 3.3 * (1 - Math.exp(-t / tau))]);
+      }
       $('#rc-curve').setAttribute('d', pathFrom(m, pts));
+      $('#rc-vih').setAttribute('d', pathFrom(m, [[0, VIH], [xMax, VIH]]));
       const g = $('#rc-marks'); g.innerHTML = '';
-      [[1, '63 %'], [5, '99 %']].forEach(([x, l]) => {
-        const y = 3.3 * (1 - Math.exp(-x));
-        svgEl('circle', { cx: m.x(x), cy: m.y(y), r: 4, fill: '#fff', stroke: '#174a88', 'stroke-width': 2 }, g);
-        svgEl('text', { x: m.x(x) + 6, y: m.y(y) + 16, class: 'lbl-s' }, g).textContent = l;
+      svgEl('text', { x: box.x + box.w - 4, y: m.y(VIH) - 4, 'text-anchor': 'end', class: 'lbl-s', fill: '#145b38' }, g).textContent = 'HIGH (2.48 V)';
+      const marks = [[tau, 3.3 * (1 - Math.exp(-1)), '1τ (63 %)'], [tHigh, VIH, 'HIGH']];
+      if (!fixed || 5 * tau <= 0.05) marks.push([5 * tau, 3.3 * (1 - Math.exp(-5)), '5τ']);
+      marks.forEach(([t, y, l]) => {
+        const u = fixed ? t * 1000 : t / tau;
+        if (u > xMax) return;
+        const isHi = l === 'HIGH';
+        svgEl('circle', { cx: m.x(u), cy: m.y(y), r: 4, fill: '#fff', stroke: isHi ? '#1b7a4b' : '#174a88', 'stroke-width': 2 }, g);
+        if (isHi) {
+          const left = m.x(u) > box.x + 56;
+          svgEl('text', { x: m.x(u) + (left ? -7 : 7), y: m.y(y) - 7, 'text-anchor': left ? 'end' : 'start', class: 'lbl-s', fill: '#145b38', 'font-weight': '600' }, g).textContent = fmtT(tHigh);
+        } else {
+          const nearRight = m.x(u) > box.x + box.w - 30;
+          svgEl('text', { x: nearRight ? m.x(u) - 8 : m.x(u) + 6, y: m.y(y) + 15, 'text-anchor': nearRight ? 'end' : 'start', class: 'lbl-s', fill: '#55636a' }, g).textContent = l;
+        }
       });
-      $('#rc-note').innerHTML = note || `Raise R or C and the ramp stretches. Multiply either by 10 and it takes 10× longer.`;
+      if (note) $('#rc-note').innerHTML = note;
+      else if (fixed && tau > 0.06) $('#rc-note').innerHTML = `<b>Slow ramp (τ = ${fmtT(tau)}):</b> barely rises within 50 ms. Switch to <b>Auto-fit (6 τ)</b> to see the whole curve.`;
+      else if (fixed && tau < 0.0005) $('#rc-note').innerHTML = `<b>Very fast ramp (τ = ${fmtT(tau)}):</b> finishes almost instantly on a 50 ms scale. Switch to <b>Auto-fit (6 τ)</b> to zoom in.`;
+      else $('#rc-note').innerHTML = `Raise R or C and the ramp flattens. It hits 63 % at <b>${fmtT(tau)}</b> and crosses ESP32 HIGH at <b>${fmtT(tHigh)}</b> (≈ 1.39 τ).`;
     }
-    rIn.addEventListener('input', () => update()); initSeg(cSeg, () => update());
-    $('#rc-en').addEventListener('click', () => { rIn.value = RV.indexOf(10000); setSeg(cSeg, '1e-6'); update('<b>ESP32 EN example: 10 kΩ × 1 µF = 10 ms.</b> The RC ramp delays the enable signal. The actual enable time depends on the input threshold and the supply ramp.'); });
-    $('#rc-db').addEventListener('click', () => { rIn.value = RV.indexOf(100000); setSeg(cSeg, '1e-7'); update('<b>Debounce example: 100 kΩ × 100 nF = 10 ms.</b> The RC can smooth contact bounce. Use an input that tolerates a slow edge, or debounce in software.'); });
+    rIn.addEventListener('input', () => update()); initSeg(cSeg, () => update()); initSeg(scaleSeg, () => update());
+    $('#rc-en').addEventListener('click', () => { rIn.value = RV.indexOf(10000); setSeg(cSeg, '1e-6'); setSeg(scaleSeg, 'fixed'); update('<b>ESP32 EN pin: 10 kΩ × 1 µF = 10 ms.</b> The ramp crosses 2.48 V at ~14 ms, holding reset briefly while the 3.3 V rail settles.'); });
+    $('#rc-db').addEventListener('click', () => { rIn.value = RV.indexOf(100000); setSeg(cSeg, '1e-7'); setSeg(scaleSeg, 'fixed'); update('<b>Button debounce: 100 kΩ × 100 nF = 10 ms.</b> Same 10 ms time constant as 10 kΩ × 1 µF, using a smaller cap and bigger resistor. Use an input that tolerates a slow edge, or debounce in software.'); });
+    $('#rc-100').addEventListener('click', () => { rIn.value = RV.indexOf(100000); setSeg(cSeg, '1e-6'); setSeg(scaleSeg, 'fixed'); update('<b>Answer: 100 kΩ × 1 µF = 100 ms.</b> On the 50 ms scale it only reaches ~1.3 V; switch to Auto-fit (6 τ) to watch it climb to 63 % at 100 ms.'); });
     update();
   })();
   </script>
@@ -1653,7 +1904,7 @@
   <div class="widget" id="w-budget">
     <div class="widget-head"><h4>WLED power budget</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
     <p class="widget-hint">This example uses 60 mA per WS2812B pixel at full white and allows 1 W for the controller. Strip revisions differ. Check your strip's specs, measure a short section, and budget for your actual controller and any other loads.</p>
-    <div class="try"><span>Try:</span><button type="button" data-try='{"#bd-type": "ws2812", "#bd-n": 300, "#bd-b": 100, "#bd-mode": "1"}'>300 LEDs at full white</button><button type="button" data-try='{"#bd-b": 40}'>Cap brightness at 40 %</button><button type="button" data-try='{"#bd-type": "ws2815", "#bd-b": 100}'>Same strip at 12 V (WS2815)</button></div>
+    <div class="try"><span>Try:</span><button type="button" data-try='{"#bd-type": "ws2812", "#bd-n": 300, "#bd-b": 100, "#bd-mode": "1", "#bd-single": true}'>300 LEDs, 1 feed only</button><button type="button" data-try='{"#bd-type": "ws2812", "#bd-n": 300, "#bd-b": 100, "#bd-mode": "1", "#bd-single": false}'>Add power injection</button><button type="button" data-try='{"#bd-b": 40, "#bd-single": false}'>Cap brightness at 40 %</button><button type="button" data-try='{"#bd-type": "ws2815", "#bd-b": 100, "#bd-single": true}'>Same strip at 12 V (WS2815)</button></div>
     <div class="widget-body two">
       <div class="controls">
         <div class="ctl"><span class="row"><span>LED type</span></span>
@@ -1662,8 +1913,9 @@
         <label class="ctl"><span class="row"><span>Brightness cap</span><output id="bd-b-o"></output></span><input type="range" id="bd-b" min="10" max="100" step="5" value="100"></label>
         <div class="ctl"><span class="row"><span>Design for</span></span>
           <div class="seg" id="bd-mode"><button data-v="1" aria-pressed="true">Full white (worst case)</button><button data-v="0.35">Typical effects</button></div></div>
+        <label class="check"><input type="checkbox" id="bd-single"> Compare: feed from start only (no injection)</label>
       </div>
-      <svg class="viz" id="bd-svg" viewBox="0 0 340 150" role="img" aria-label="Strip with power injection points"><g id="bd-g"></g></svg>
+      <svg class="viz" id="bd-svg" viewBox="0 0 360 160" role="img" aria-label="Strip set to white, showing colour shift from voltage drop and power injection points"><g id="bd-g"></g></svg>
     </div>
     <div class="readouts">
       <div class="readout"><div class="k">Estimated current</div><div class="v" id="bd-i">–</div></div>
@@ -1682,43 +1934,75 @@
     };
     const PSU = { 5: [2, 3, 4, 6, 8, 10, 12, 20, 30, 40, 60, 70], 12: [1, 2, 3, 5, 8, 10, 12.5, 16.5, 20, 29, 33] };
     const WIRE = [[3, '20 AWG · 0.5 mm²'], [5, '18 AWG · 0.75 mm²'], [8, '16 AWG · 1.5 mm²'], [13, '14 AWG · 2.5 mm²'], [20, '12 AWG · 4 mm²'], [Infinity, 'split into several feeds']];
-    const typeSeg = $('#bd-type'), nIn = $('#bd-n'), bIn = $('#bd-b'), modeSeg = $('#bd-mode');
+    const typeSeg = $('#bd-type'), nIn = $('#bd-n'), bIn = $('#bd-b'), modeSeg = $('#bd-mode'), singleIn = $('#bd-single');
+    function pixelColour(vLocal, vNom) {
+      // Blue drops out first (~3.1 V), then green (~3.0 V), leaving warm yellow -> orange-red on 5 V strips.
+      const frac = clamp(vLocal / vNom, 0, 1);
+      if (vNom >= 12) {
+        const s = clamp((frac - 0.72) / 0.28, 0, 1);
+        const r = 255, g = Math.round(235 + 20 * s), bl = Math.round(180 + 75 * s);
+        return `rgb(${r},${g},${bl})`;
+      }
+      const drop = Math.max(0, 5 - vLocal);
+      const r = Math.round(clamp(255 - Math.max(0, drop - 1.5) * 45, 175, 255));
+      const g = Math.round(clamp(255 - Math.max(0, drop - 0.35) * 95, 75, 255));
+      const bl = Math.round(clamp(255 - drop * 195, 20, 255));
+      return `rgb(${r},${g},${bl})`;
+    }
     function update() {
       const typeKey = segVal(typeSeg), T = TYPES[typeKey], n = +nIn.value, b = +bIn.value / 100, isTypical = segVal(modeSeg) !== '1';
-      const modeFactor = isTypical ? T.typ : 1;
+      const modeFactor = isTypical ? T.typ : 1, single = singleIn.checked;
       $('#bd-n-o').textContent = n; $('#bd-b-o').textContent = (b * 100).toFixed(0) + ' %';
       const Iled = n * T.mA / 1000 * b * modeFactor, Iesp = 1 / T.v, I = Iled + Iesp, P = I * T.v;
       const need = I * 1.2, psu = PSU[T.v].find(a => a >= need);
       const wire = WIRE.find(w => I <= w[0])[1];
       const FEED_A = 4.5; // QuinLED-style limit per direction (~4.5 A end feed, ~9 A middle feed splitting both ways)
-      const points = Iled <= FEED_A ? 1 : Math.ceil(Iled / (2 * FEED_A)) + 1;
+      const recPoints = Iled <= FEED_A ? 1 : Math.ceil(Iled / (2 * FEED_A)) + 1;
+      const points = single ? 1 : recPoints;
       const halfSegs = points === 1 ? 1 : 2 * (points - 1);
       const perEnd = Iled / halfSegs, every = points === 1 ? n : Math.ceil(n / (points - 1));
       $('#bd-i').textContent = I.toFixed(1) + ' A'; $('#bd-p').textContent = P.toFixed(0) + ' W';
       $('#bd-psu').textContent = psu ? `${T.v} V ${psu} A` : `${T.v} V, ${Math.ceil(need)} A+ (split)`;
       $('#bd-wire').textContent = wire;
-      // strip drawing
-      const g = $('#bd-g'), x0 = 30, x1 = 320, y = 92; let s = '';
-      s += `<rect x="${x0}" y="${y - 7}" width="${x1 - x0}" height="14" rx="3" fill="#f6f8f7" stroke="#cdd8d4"/>`;
+      // strip drawing: approximate distributed copper resistance (~0.0022 Ω per LED round-trip on 60/m strip)
+      const rPerLed = 0.0022, segLeds = n / halfSegs;
+      const maxDrop = 0.5 * perEnd * (segLeds * rPerLed);
+      const vMin = Math.max(T.v * 0.45, T.v - maxDrop);
+      const feedPos = points === 1 ? [0] : Array.from({ length: points }, (_, f) => f / (points - 1));
+      const g = $('#bd-g'), x0 = 20, x1 = 340, y = 94; let s = '';
+      s += `<rect x="${x0}" y="${y - 9}" width="${x1 - x0}" height="18" rx="4" fill="#2a363b" stroke="#1d2a2f"/>`;
       const shown = Math.min(n, 48);
-      for (let k = 0; k < shown; k++) { const x = x0 + 4 + k * (x1 - x0 - 8) / shown; s += `<rect x="${x}" y="${y - 4}" width="${Math.max(2, (x1 - x0 - 8) / shown - 2)}" height="8" rx="1" fill="#f5c211" opacity="${0.35 + 0.65 * b}"/>`; }
-      for (let f = 0; f < points; f++) {
-        const x = points === 1 ? x0 : x0 + f * (x1 - x0) / (points - 1);
-        s += `<path d="M${x},${y - 40} V${y - 10}" stroke="#c42b2b" stroke-width="2"/><path d="M${x - 5},${y - 16} L${x},${y - 9} L${x + 5},${y - 16}" fill="none" stroke="#c42b2b" stroke-width="2"/>`;
+      for (let k = 0; k < shown; k++) {
+        const u = (k + 0.5) / shown;
+        const nearest = Math.min(...feedPos.map(fp => Math.abs(u - fp)));
+        const maxDist = points === 1 ? 1 : 0.5 / (points - 1);
+        const dNorm = clamp(nearest / maxDist, 0, 1);
+        // Parabolic voltage drop along a uniformly loaded strip: dV(x) = maxDrop * (2x - x^2)
+        const vLocal = T.v - maxDrop * (2 * dNorm - dNorm * dNorm);
+        const x = x0 + 4 + k * (x1 - x0 - 8) / shown;
+        s += `<rect x="${x}" y="${y - 5}" width="${Math.max(2, (x1 - x0 - 8) / shown - 1.5)}" height="10" rx="1.5" fill="${pixelColour(vLocal, T.v)}" opacity="${(0.45 + 0.55 * b).toFixed(2)}"/>`;
       }
-      s += `<text x="${x0}" y="22" class="lbl" font-weight="700">${n} × ${T.name}</text>`;
-      s += `<text x="${x0}" y="40" class="lbl-s">${points === 1 ? 'Arrow: feed + and GND at the start (1 point)' : `Arrows: feed + and GND (${points} points, ~every ${every} LEDs)`}</text>`;
-      s += `<text x="${x0}" y="128" class="lbl-s">${points === 1 ? `≈ ${Iled.toFixed(1)} A on one feed` : points === 2 ? `≈ ${perEnd.toFixed(1)} A at each end` : `≈ ${perEnd.toFixed(1)} A at each end · up to ${(perEnd * 2).toFixed(1)} A at middle feeds`}</text>`;
+      feedPos.forEach(fp => {
+        const x = x0 + fp * (x1 - x0);
+        s += `<path d="M${x},${y - 40} V${y - 12}" stroke="#c42b2b" stroke-width="2"/><path d="M${x - 5},${y - 18} L${x},${y - 11} L${x + 5},${y - 18}" fill="none" stroke="#c42b2b" stroke-width="2"/>`;
+      });
+      s += `<text x="${x0}" y="22" class="lbl" font-weight="700">${n} × ${T.name} (set to white)</text>`;
+      s += `<text x="${x0}" y="40" class="lbl-s">${points === 1 ? '1 feed at the start (red arrow = + and GND)' : `${points} feed points (~every ${every} LEDs)`}</text>`;
+      const dropCol = vMin < T.v * 0.86 ? '#8a1c22' : vMin < T.v * 0.92 ? '#6e4d00' : '#145b38';
+      s += `<text x="${x0}" y="128" class="lbl-s" fill="${dropCol}">Lowest strip voltage: ≈ ${vMin.toFixed(1)} V (${(T.v - vMin).toFixed(1)} V lost in strip copper)</text>`;
+      s += `<text x="${x0}" y="146" class="lbl-s">${points === 1 ? `≈ ${Iled.toFixed(1)} A down one feed` : points === 2 ? `≈ ${perEnd.toFixed(1)} A at each end` : `≈ ${perEnd.toFixed(1)} A at ends · up to ${(perEnd * 2).toFixed(1)} A at middle feeds`}</text>`;
       g.innerHTML = s;
       const abl = Math.round((psu || need) * 1000 * 0.85 / 100) * 100;
       const el = $('#bd-verdict');
       let html = `<b>Supply estimate: ${$('#bd-psu').textContent}</b> (${I.toFixed(1)} A estimated load including the controller, plus 20 % margin). WLED's brightness limiter can help manage normal demand (example setting: ${abl} mA), but it is not a fuse.`;
-      if (typeKey === 'ws2815' && isTypical) html += ' <b>Note on WS2815:</b> each pixel wires R, G and B in series with internal shunts, so single-colour effects draw almost as much current as full white (~85 % here, not 35 %).';
+      if (single && recPoints > 1 && vMin < T.v * 0.88) html = `<b>Severe voltage drop without injection (≈ ${vMin.toFixed(1)} V at the far end).</b> Blue LEDs drop out first, turning white yellow-orange, and the strip's thin copper overheats. Uncheck "feed from start only" to add <b>${recPoints} injection points</b>. ` + html;
+      else if (typeKey === 'ws2815' && isTypical) html += ' <b>Note on WS2815:</b> each pixel wires R, G and B in series with internal shunts, so single-colour effects draw almost as much current as full white (~85 % here, not 35 %).';
       html += ' Size each wire for its length and current, and fuse every positive feed right at the supply so the fuse blows before the wire melts.';
-      if (points > 1) html += ` Start by planning feeds for + and GND at <b>${points} points</b>${points === 2 ? ' (both ends)' : `, roughly every ${every} LEDs`}. Verify by measuring voltage at the strip under load.`;
-      verdict(el, I > 20 ? 'warn' : 'ok', (I > 20 ? '<b>Big install.</b> Split into several supplies or zones, each with its own fuse and a shared ground. ' : '') + html);
+      if (!single && recPoints > 1) html += ` Start by planning feeds for + and GND at <b>${recPoints} points</b>${recPoints === 2 ? ' (both ends)' : `, roughly every ${every} LEDs`}. Verify by measuring voltage at the strip under load.`;
+      const kind = (single && recPoints > 1 && vMin < T.v * 0.88) ? 'bad' : I > 20 ? 'warn' : 'ok';
+      verdict(el, kind, (I > 20 ? '<b>Big install.</b> Split into several supplies or zones, each with its own fuse and a shared ground. ' : '') + html);
     }
-    initSeg(typeSeg, update); initSeg(modeSeg, update); nIn.addEventListener('input', update); bIn.addEventListener('input', update); update();
+    initSeg(typeSeg, update); initSeg(modeSeg, update); nIn.addEventListener('input', update); bIn.addEventListener('input', update); singleIn.addEventListener('change', update); update();
   })();
   </script>
   <div class="callout warn">
@@ -2207,15 +2491,18 @@
 
   <div class="widget" id="w-fly">
     <div class="widget-head"><h4>Switch off a relay coil</h4><button class="btn reset-btn" type="button" data-reset>Reset</button></div>
-    <p class="widget-hint">A 5 V relay coil (~70 mA) switched by an AO3400-class MOSFET. Blue is the voltage on the MOSFET's drain. Orange is the coil current.</p>
+    <p class="widget-hint">A 5 V relay coil (~70 mA) switched by an AO3400-class MOSFET. Watch where the orange coil current goes when the switch opens. Blue on the plot is the MOSFET's drain voltage.</p>
     <div class="try"><span>Try:</span><button type="button" data-try='{"#fly-d": false, "@click": "#fly-go"}'>Switch off, no diode</button><button type="button" data-try='{"#fly-d": true, "@click": "#fly-go"}'>Switch off, with diode</button></div>
-    <div class="widget-body">
-      <div class="btn-row">
-        <label class="check"><input type="checkbox" id="fly-d"> Flyback diode across the coil</label>
-        <button class="btn suggested" id="fly-go">Switch off</button>
+    <div class="widget-body two">
+      <div style="display:grid;gap:12px">
+        <div class="btn-row">
+          <label class="check"><input type="checkbox" id="fly-d"> Flyback diode across the coil</label>
+          <button class="btn suggested" id="fly-go">Switch off</button>
+        </div>
+        <svg class="viz schematic" viewBox="0 0 260 220" role="img" aria-label="Relay coil, optional flyback diode, and low-side MOSFET showing current loop"><g id="fly-sch"></g></svg>
       </div>
-      <div class="scroll-x plot"><svg class="viz" viewBox="0 0 560 230" role="img" aria-label="Drain voltage and coil current after switch-off">
-        <defs><clipPath id="fly-clip"><rect id="fly-cliprect" x="50" y="10" width="0" height="180"/></clipPath></defs>
+      <div class="scroll-x plot"><svg class="viz" viewBox="0 0 420 240" role="img" aria-label="Drain voltage and coil current after switch-off">
+        <defs><clipPath id="fly-clip"><rect id="fly-cliprect" x="48" y="10" width="0" height="190"/></clipPath></defs>
         <g id="fly-axes"></g>
         <g clip-path="url(#fly-clip)"><path id="fly-i" fill="none" stroke="#cf5a0c" stroke-width="2"/><path id="fly-v" fill="none" stroke="#1f5fae" stroke-width="2.5"/></g>
         <text id="fly-ilbl" class="lbl-s" fill="#9c4206"></text>
@@ -2226,7 +2513,7 @@
   </div>
   <script>
   (() => {
-    const box = { x: 50, y: 10, w: 492, h: 180 }, dIn = $('#fly-d');
+    const box = { x: 48, y: 10, w: 356, h: 190 }, dIn = $('#fly-d');
     const Vs = 5, R = 70, L = 0.1, I0 = Vs / R, tau = L / R, Vav = 35;
     function curves(diode) {
       const V = [], I = [];
@@ -2244,6 +2531,38 @@
       }
       return { V, I };
     }
+    function drawSch(state) {
+      // state: 'on' | 'diode' | 'spike'
+      const diode = dIn.checked, hot = state === 'spike';
+      let s = `<text x="72" y="20" class="lbl-b" fill="#c42b2b">+5 V</text>
+        <path class="wire" d="M100,26 V42 M100,106 V136 M100,176 V196"/>
+        ${gnd(100, 196)}
+        <path class="part" d="M100,42 a8,8 0 0 1 0,16 a8,8 0 0 1 0,16 a8,8 0 0 1 0,16 a8,8 0 0 1 0,16"/>
+        <text x="64" y="78" text-anchor="end" class="lbl-s">relay coil</text>`;
+      if (diode) {
+        s += `<path class="wire" d="M100,34 H176 V64 M176,84 V114 H100"/>
+          <circle cx="100" cy="34" r="3" fill="#1d2a2f"/><circle cx="100" cy="114" r="3" fill="#1d2a2f"/>
+          <path d="M166,82 L186,82 L176,66 Z" fill="${state === 'diode' ? '#cf5a0c' : '#1d2a2f'}"/><path class="part" d="M165,66 H187" stroke="${state === 'diode' ? '#cf5a0c' : '#1d2a2f'}"/>
+          <text x="194" y="72" class="lbl-s">flyback</text><text x="194" y="86" class="lbl-s">diode</text>`;
+      } else {
+        s += `<text x="180" y="78" text-anchor="middle" class="lbl-s" fill="#8a1c22">(no diode)</text>`;
+      }
+      // MOSFET switch
+      const mc = hot ? '#c42b2b' : '#1d2a2f';
+      s += `<path stroke="${mc}" stroke-width="2.2" fill="none" d="M100,136 H90 M90,130 V142 M90,149 V161 M90,168 V180 M100,174 H90 M90,155 H100 V176 M82,134 V178 M56,172 H82"/>
+        <path d="M90,155 l7,-3.5 v7 z" fill="${mc}"/>
+        <text x="48" y="176" text-anchor="end" class="lbl-s">${state === 'on' ? 'ON' : 'OFF'}</text>
+        <text x="114" y="158" class="lbl-s" fill="${hot ? '#b3262d' : '#55636a'}">${hot ? '35 V spike!' : 'MOSFET'}</text>`;
+      if (state === 'on') {
+        s += `<path class="flow-halo" d="M100,26 V196"/><path class="flow" d="M100,26 V196"/>`;
+      } else if (state === 'diode') {
+        s += `<path class="flow-halo" d="M100,34 V114 H176 V34 Z"/><path class="flow" d="M100,34 V114 H176 V34 Z"/>
+          <text x="176" y="132" text-anchor="middle" class="lbl-s" fill="#9c4206" font-weight="700">safe loop</text>`;
+      } else if (hot) {
+        s += `<circle cx="100" cy="155" r="22" fill="#c42b2b" opacity="0.16"/><text x="176" y="132" text-anchor="middle" class="lbl-s" fill="#8a1c22" font-weight="700">avalanche!</text>`;
+      }
+      $('#fly-sch').innerHTML = s;
+    }
     let anim = null;
     function draw(reveal) {
       const diode = dIn.checked, c = curves(diode);
@@ -2255,23 +2574,25 @@
       ilbl.textContent = 'coil current: ~71 mA'; ilbl.setAttribute('x', box.x + 8); ilbl.setAttribute('y', mi.y(I0) - 6);
       $('#fly-cliprect').setAttribute('width', box.w * reveal);
       const note = $('#fly-note');
-      if (!diode && reveal > 0.2) { note.textContent = '← clamped by MOSFET breakdown (~35 V). Without it: ~3,000 V'; note.setAttribute('x', m.x(0.25)); note.setAttribute('y', m.y(Vav) - 4); }
+      if (!diode && reveal > 0.2) { note.textContent = '← breakdown (~35 V; unclamped ~3,000 V)'; note.setAttribute('x', m.x(0.22)); note.setAttribute('y', m.y(Vav) - 5); }
       else note.textContent = '';
     }
     function go() {
+      drawSch(dIn.checked ? 'diode' : 'spike');
       if (REDUCED) { draw(1); explain(); return; }
       const t0 = performance.now(); cancelAnimationFrame(anim);
-      const step = now => { const r = clamp((now - t0) / 1200, 0, 1); draw(0.143 + 0.857 * r); if (r < 1) anim = requestAnimationFrame(step); else explain(); };
+      const step = now => { const r = clamp((now - t0) / 1200, 0, 1); draw(0.136 + 0.864 * r); if (r < 1) anim = requestAnimationFrame(step); else explain(); };
       anim = requestAnimationFrame(step);
     }
     function explain() {
       const el = $('#fly-verdict');
-      if (dIn.checked) verdict(el, 'ok', '<b>With the diode:</b> the drain only rises to 5 V + 0.7 V. The coil current circulates through the diode and fades over a few milliseconds. Cost: the relay releases a little slower. For a ~70 mA relay coil, a 1N4148 or 1N4007 works fine.');
+      if (dIn.checked) verdict(el, 'ok', '<b>With the diode:</b> the drain only rises to 5 V + 0.7 V. The coil current circulates safely through the diode loop and fades over a few milliseconds. Cost: the relay releases a little slower. For a ~70 mA relay coil, a 1N4148 or 1N4007 works fine.');
       else verdict(el, 'bad', '<b>Without the diode:</b> the coil drives the drain far past the MOSFET\'s 30 V rating. The MOSFET breaks down ("avalanches") and soaks up the coil\'s energy as heat, on every switch-off. It may survive a while. Then it fails, often shorted, leaving the relay stuck on.');
     }
-    dIn.addEventListener('change', () => { draw(0.143); verdict($('#fly-verdict'), 'warn', 'Press <b>Switch off</b> to see what happens.'); });
+    dIn.addEventListener('change', () => { cancelAnimationFrame(anim); drawSch('on'); draw(0.136); verdict($('#fly-verdict'), 'warn', 'Press <b>Switch off</b> to see what happens.'); });
     $('#fly-go').addEventListener('click', go);
-    draw(0.143); verdict($('#fly-verdict'), 'warn', 'Press <b>Switch off</b> to see what happens.');
+    $('[data-reset]', $('#w-fly')).addEventListener('click', () => { cancelAnimationFrame(anim); drawSch('on'); draw(0.136); verdict($('#fly-verdict'), 'warn', 'Press <b>Switch off</b> to see what happens.'); });
+    drawSch('on'); draw(0.136); verdict($('#fly-verdict'), 'warn', 'Press <b>Switch off</b> to see what happens.');
   })();
   </script>
   <div class="callout warn">
@@ -2854,6 +3175,125 @@
     <p>Clip the black probe to GND and leave it there. Then you only move one probe, and measurements stop being a juggling act.</p>
   </div>
 
+  <div class="widget" id="w-debug">
+    <div class="widget-head"><h4>Debug this broken board</h4><span class="quiz-status" id="dbg-score">0 / 3 fixed</span></div>
+    <p class="widget-hint">Three classic WLED build faults. Pick a board, run bench checks with your multimeter to see what's actually happening, then choose the fix.</p>
+    <div class="widget-body">
+      <div class="seg" id="dbg-case"><button data-v="0" aria-pressed="true">Board 1: Fresh solder job</button><button data-v="1">Board 2: Dark strip</button><button data-v="2">Board 3: Wild flicker</button></div>
+      <div class="widget-body two" style="padding:0">
+        <div class="controls">
+          <div class="pb-status" id="dbg-sym"></div>
+          <div class="ctl"><span class="row"><span>1. Run bench checks</span></span>
+            <div class="dbg-actions" id="dbg-tests"></div>
+          </div>
+          <div class="ctl"><span class="row"><span>2. Pick the fix</span></span>
+            <div class="dbg-actions" id="dbg-fixes"></div>
+          </div>
+        </div>
+        <div style="display:grid;gap:12px;align-content:start">
+          <div class="meter-lcd" aria-live="polite"><div class="mode" id="dbg-mode">MULTIMETER · READY</div><div class="reading" id="dbg-lcd">– – –</div></div>
+          <div>
+            <div class="small muted">Bench notebook:</div>
+            <div class="dbg-log" id="dbg-log"><div class="small muted">Run a check on the left to record a reading.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="verdict" id="dbg-verdict" hidden></div>
+  </div>
+  <script>
+  (() => {
+    const CASES = [
+      {
+        sym: '<b>Symptom:</b> You just finished soldering your perfboard (ESP32 is still unplugged). You\'re about to power it up for the first time.',
+        tests: [
+          { label: 'Continuity check: 5 V rail ↔ GND (power off)', mode: 'CONTINUITY · POWER OFF', lcd: 'BEEP · 0.4 Ω', note: 'Continuous beep (0.4 Ω) between 5 V and GND! That\'s a dead short, not a charging capacitor.' },
+          { label: 'Plug in ESP32 and connect 5 V 10 A PSU', mode: 'BENCH ALERT', lcd: 'SMOKE!', note: 'Never power up an untested board from a high-current supply: a short cooks traces before you can unplug it.' },
+          { label: 'Measure resistance across the 330 Ω data resistor', mode: 'RESISTANCE · Ω', lcd: '329 Ω', note: 'Reads 329 Ω, right on spec. The data resistor isn\'t the issue.' },
+        ],
+        fixes: [
+          { label: 'Inspect under a light & clear the 5 V–GND solder bridge', ok: true, e: 'Checking continuity unpowered caught a tiny solder bridge between neighbouring 5 V and GND pads before it ever touched power or your ESP32.' },
+          { label: 'Swap the 100 nF decoupling cap', ok: false, h: 'A brief beep can be a cap charging, but a steady 0.4 Ω beep means metal is bridging the rails.' },
+          { label: 'Reflash WLED onto the ESP32', ok: false, h: 'The ESP32 isn\'t even plugged in yet. Check the board hardware first.' },
+        ],
+      },
+      {
+        sym: '<b>Symptom:</b> ESP32 boots, connects to Wi-Fi, and WLED is on solid white. The 5 V LED strip stays completely dark.',
+        tests: [
+          { label: 'Measure 5 V at 74AHCT125 pin 14 (VCC) to pin 7 (GND)', mode: 'DC VOLTS', lcd: '5.01 V', note: 'Solid 5.01 V right at the shifter\'s own power pins.' },
+          { label: 'Measure 74AHCT125 pin 1 (1/OE) to GND', mode: 'DC VOLTS', lcd: '2.14 V ?', note: 'Floating in the undefined band! 1/OE is active-low: if it isn\'t tied to GND, the output stays disabled (high-impedance).' },
+          { label: 'Measure ESP32 GPIO16 (data into 1A) on DC volts', mode: 'DC VOLTS', lcd: '1.38 V', note: 'Averaged busy data signal (~1–2 V on a DC meter). The ESP32 is transmitting normally.' },
+        ],
+        fixes: [
+          { label: 'Tie 74AHCT125 pin 1 (1/OE) to GND', ok: true, e: 'Active-low /OE must sit at GND to enable the channel. Floating around 2.1 V kept the 74AHCT125 output turned off even though the ESP32 was sending data.' },
+          { label: 'Raise the PSU from 5 V to 5.5 V', ok: false, h: 'The power pins already read a solid 5.01 V. Look at the shifter\'s control pin instead.' },
+          { label: 'Remove the 330 Ω data resistor', ok: false, h: 'A 330 Ω series resistor won\'t blank the entire strip. Check why the shifter\'s output isn\'t enabled.' },
+        ],
+      },
+      {
+        sym: '<b>Symptom:</b> ESP32 is powered via USB; the LED strip runs from a separate 5 V bench supply. The data wire is connected, but the strip flickers random rainbow colours.',
+        tests: [
+          { label: 'Measure 5 V across the strip\'s own +5 V and GND pads', mode: 'DC VOLTS', lcd: '4.94 V', note: 'Strip power looks clean at 4.94 V.' },
+          { label: 'Power off: continuity between ESP32 GND and Strip GND', mode: 'CONTINUITY · POWER OFF', lcd: 'OL (open)', note: 'Open circuit! There is no ground wire connecting the ESP32\'s USB ground to the strip\'s 5 V PSU ground.' },
+          { label: 'Measure voltage on DIN relative to Strip GND', mode: 'DC VOLTS', lcd: '3.90 V ?', note: 'Unusually high and drifting: without a shared ground reference, the strip sees a shifted, garbled signal.' },
+        ],
+        fixes: [
+          { label: 'Connect ESP32 GND directly to the strip PSU GND', ok: true, e: 'Voltage is always between two points (Rule 1). Without a shared ground wire, the strip has no reference for the ESP32\'s data pulses and misreads bits as wild colours.' },
+          { label: 'Enable WLED\'s brightness limiter', ok: false, h: 'The strip voltage is already 4.94 V, so it\'s not a power sag. Check the ground reference between the two boards.' },
+          { label: 'Replace the LED strip', ok: false, h: 'The strip is healthy; look at the continuity check between the two grounds.' },
+        ],
+      },
+    ];
+    const caseSeg = $('#dbg-case'), testsEl = $('#dbg-tests'), fixesEl = $('#dbg-fixes'), logEl = $('#dbg-log'), fb = $('#dbg-verdict');
+    const solved = new Set(); let cur = 0, logs = [[], [], []];
+    function renderLog() {
+      const entries = logs[cur];
+      logEl.innerHTML = entries.length
+        ? entries.map(e => `<div class="dbg-entry"><b>${e.lcd}</b> · ${e.note}</div>`).join('')
+        : '<div class="small muted">Run a check on the left to record a reading.</div>';
+    }
+    function load(idx) {
+      cur = idx; const C = CASES[cur];
+      $('#dbg-sym').innerHTML = C.sym;
+      $('#dbg-mode').textContent = 'MULTIMETER · READY'; $('#dbg-lcd').textContent = '– – –';
+      fb.hidden = !solved.has(cur);
+      if (solved.has(cur)) verdict(fb, 'ok', `<b>Board ${cur + 1} fixed.</b> ${C.fixes.find(f => f.ok).e}`);
+      testsEl.innerHTML = '';
+      C.tests.forEach(t => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t.label;
+        b.addEventListener('click', () => {
+          $('#dbg-mode').textContent = t.mode; $('#dbg-lcd').textContent = t.lcd;
+          if (!logs[cur].some(x => x.label === t.label)) logs[cur].push(t);
+          renderLog();
+        });
+        testsEl.appendChild(b);
+      });
+      fixesEl.innerHTML = '';
+      C.fixes.forEach(f => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = f.label;
+        if (solved.has(cur)) b.disabled = !f.ok;
+        b.addEventListener('click', () => {
+          fb.hidden = false;
+          if (f.ok) {
+            solved.add(cur);
+            $$('button', caseSeg)[cur].textContent = `Board ${cur + 1} ✓`;
+            $('#dbg-score').textContent = `${solved.size} / ${CASES.length} fixed`;
+            $('#dbg-score').classList.toggle('all', solved.size === CASES.length);
+            verdict(fb, 'ok', `<b>Fixed!</b> ${f.e}${solved.size === CASES.length ? '<br><b>All three boards diagnosed.</b> You\'re ready for the bench.' : ''}`);
+            $$('button', fixesEl).forEach(x => { if (x !== b) x.disabled = true; });
+          } else {
+            verdict(fb, 'warn', `<b>Not that one.</b> ${f.h}`);
+          }
+        });
+        fixesEl.appendChild(b);
+      });
+      renderLog();
+    }
+    initSeg(caseSeg, v => load(+v));
+    load(0);
+  })();
+  </script>
+
   <div class="quiz" data-quiz="perfboard"></div>
   <script>
   QUIZZES.perfboard = [
@@ -3134,7 +3574,7 @@
     if (event.key === 'Escape' && toc.classList.contains('open')) { setMenu(false); menuBtn.focus(); }
   });
   matchMedia('(max-width: 960px)').addEventListener('change', () => setMenu(false));
-  const openTargetDetails = () => { const el = location.hash && document.getElementById(location.hash.slice(1)); if (el?.matches('details')) el.open = true; };
+  const openTargetDetails = () => { const el = location.hash ? document.getElementById(location.hash.slice(1)) : null; if (el?.matches('details')) el.open = true; };
   addEventListener('hashchange', openTargetDetails); openTargetDetails();
 </script>
 </body>
