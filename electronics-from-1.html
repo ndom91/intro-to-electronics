@@ -165,7 +165,7 @@
   .mini-card p:last-child { margin-bottom: 0; }
   .sym-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 10px; margin: 14px 0 20px; }
   .sym-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 12px; text-align: center; font-size: 13.5px; color: var(--muted); }
-  .sym-card svg { width: 68px; height: 42px; display: block; margin: 0 auto 4px; }
+  .sym-card svg { width: 80px; height: 48px; display: block; margin: 0 auto 6px; }
   .sym-card b { display: block; font-family: var(--din); font-size: 14.5px; color: var(--ink); margin-bottom: 2px; }
 
   /* ---------- weight 2: widgets as instruments ---------- */
@@ -719,12 +719,12 @@
 
   <p>And these are the six part symbols you'll keep running into:</p>
   <div class="sym-grid" aria-label="Common schematic symbols">
-    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M6,21 H26 M42,21 H62"/><path class="part" d="M26,9 V33"/><path d="M42,14 V28" stroke="#1d2a2f" stroke-width="5" stroke-linecap="round"/><text x="20" y="13" class="lbl-s">+</text><text x="46" y="13" class="lbl-s">−</text></svg><b>Battery / PSU</b>Long line is +, short thick line is −</div>
-    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="part" d="M6,21 h8 l3,-7 l6,14 l6,-14 l6,14 l6,-14 l6,14 l3,-7 h12"/></svg><b>Resistor</b>Limits or divides current; no polarity</div>
-    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M6,21 H22 M44,21 H62"/><path class="part" d="M22,11 V31 L42,21 Z M44,11 V31" fill="#fbd5d5"/></svg><b>LED / diode</b>Bar is cathode (−); flat rim &amp; short leg</div>
-    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M6,21 H29 M39,21 H62"/><path class="part" d="M29,10 V32 M39,10 V32"/></svg><b>Capacitor</b>Curved plate or stripe marks − on cans</div>
-    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M10,30 H24 M34,6 V14 M34,28 V38"/><path class="part" d="M24,10 V32 M30,8 V16 M30,17 V25 M30,26 V34 M30,12 H34 M30,30 H34 M30,21 H34 V30"/><path d="M30,21 l5,-3 v6 z" fill="#1d2a2f"/><text x="8" y="25" class="lbl-s">G</text><text x="40" y="13" class="lbl-s">D</text><text x="40" y="35" class="lbl-s">S</text></svg><b>N-MOSFET</b>Gate switches current from Drain to Source</div>
-    <div class="sym-card"><svg viewBox="0 0 68 42" aria-hidden="true"><path class="wire" d="M34,6 V18"/><path class="part" d="M20,18 H48 M25,24 H43 M30,30 H38"/></svg><b>Ground (GND)</b>Shared 0 V reference for the circuit</div>
+    <div class="sym-card"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="wire" d="M12,24 H35 M45,24 H68"/><path class="part" d="M35,10 V38"/><path d="M45,16 V32" stroke="#1d2a2f" stroke-width="4.5" stroke-linecap="butt"/><path d="M23,15 H29 M26,12 V18 M51,15 H57" stroke="#55636a" stroke-width="1.6" stroke-linecap="round"/></svg><b>Battery / PSU</b>Long line is +, short thick line is −</div>
+    <div class="sym-card"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="part" d="M10,24 H20 L23.3,16 L30,32 L36.7,16 L43.3,32 L50,16 L56.7,32 L60,24 H70"/></svg><b>Resistor</b>Limits or divides current; no polarity</div>
+    <div class="sym-card"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="wire" d="M10,24 H28 M49,24 H70"/><path class="part" d="M28,14 V34 L48,24 Z M49,14 V34" fill="#fbd5d5"/><path d="M45,10 L51,4 M47.5,4 H51 V7.5 M52,12 L58,6 M54.5,6 H58 V9.5" fill="none" stroke="#cf5a0c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>LED / diode</b>Bar is cathode (−); flat rim &amp; short leg</div>
+    <div class="sym-card"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="wire" d="M10,24 H35 M45,24 H70"/><path class="part" d="M35,11 V37 M45,11 V37"/></svg><b>Capacitor</b>Curved plate or stripe marks − on cans</div>
+    <div class="sym-card"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="part" d="M18,34 H32 M32,10 V38 M38,9 V17 M38,20 V28 M38,31 V39 M38,13 H52 V6 M38,24 H52 V42 M38,35 H52"/><circle cx="52" cy="35" r="2" fill="#1d2a2f"/><path d="M39,24 L46,20.5 V27.5 Z" fill="#1d2a2f"/><text x="21" y="28" text-anchor="middle" font-size="10" font-weight="600" fill="#55636a">G</text><text x="59" y="13" font-size="10" font-weight="600" fill="#55636a">D</text><text x="59" y="42" font-size="10" font-weight="600" fill="#55636a">S</text></svg><b>N-MOSFET</b>Gate switches current from Drain to Source</div>
+    <div class="sym-card"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="part" d="M40,8 V22 M24,22 H56 M30,29 H50 M36,36 H44"/></svg><b>Ground (GND)</b>Shared 0 V reference for the circuit</div>
   </div>
 
   <details id="units">
