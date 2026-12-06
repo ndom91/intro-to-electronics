@@ -1,4 +1,4 @@
-import { $, clamp, segVal, initSeg } from '../lib/dom.js';
+import { $, clamp, segVal, initSeg, setSeg } from '../lib/dom.js';
 
 export function initPerfboard() {
   const W = 16, H = 9, P = 22, M = 26, X = c => M + c * P, Y = r => M + r * P;
@@ -12,7 +12,11 @@ export function initPerfboard() {
   add(5, 8, 'r1-a', 'R1 330 Ω · leg from U1 pin 3'); add(10, 8, 'r1-b', 'R1 330 Ω · leg to J1 DATA');
   add(14, 3, 'j1-1', 'J1 pin 1 · 5 V'); add(14, 4, 'j1-2', 'J1 pin 2 · DATA'); add(14, 5, 'j1-3', 'J1 pin 3 · GND');
   const pinAt = (c, r) => pins.find(p => p.c === c && p.r === r);
-  const flipSeg = $('#pb-flip'), ghost = $('#pb-ghost'), status = $('#pb-status');
+  const flipSeg = $('#pb-flip'), viewSeg = $('#pb-view'), wrap = $('#pb-wrap'), ghost = $('#pb-ghost'), status = $('#pb-status');
+  function applyView() {
+    if (!viewSeg || !wrap) return;
+    wrap.dataset.view = segVal(viewSeg);
+  }
   const mir = (c, r) => segVal(flipSeg) === 'lr' ? [W - 1 - c, r] : [c, H - 1 - r];
   let hover = null, challenge = null;
 
@@ -140,9 +144,13 @@ export function initPerfboard() {
   });
   $('#pb-start').addEventListener('click', () => {
     const list = [...TARGETS].sort(() => Math.random() - 0.5).slice(0, 5);
-    challenge = { list, i: 0, score: 0 }; ghost.checked = false; $('#pb-start').textContent = 'Restart challenge'; render(); nextPrompt();
+    challenge = { list, i: 0, score: 0 }; ghost.checked = false; $('#pb-start').textContent = 'Restart challenge';
+    if (viewSeg && matchMedia('(max-width: 960px)').matches) { setSeg(viewSeg, 'bot'); applyView(); }
+    render(); nextPrompt();
   });
   initSeg(flipSeg, () => { render(); if (hover && !challenge) status.innerHTML = describe(...hover); });
+  if (viewSeg) initSeg(viewSeg, applyView);
   ghost.addEventListener('change', render);
+  applyView();
   render();
 }

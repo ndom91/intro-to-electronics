@@ -616,6 +616,7 @@
     <div class="widget-body spot">
       <div class="scroll-x"><svg class="viz schematic" id="sp-svg" viewBox="28 22 732 424" role="group" aria-label="ESP32 controller schematic with ten resistors"></svg></div>
       <div class="spot-panel">
+        <div class="seg sp-chips" id="sp-chips" aria-label="Select resistor"></div>
         <div class="pb-status" id="sp-q" aria-live="polite">Pick a resistor on the board.</div>
         <div class="jobs" id="sp-jobs"></div>
         <div class="verdict" id="sp-fb" hidden aria-live="polite"></div>
@@ -1254,9 +1255,14 @@
         <label class="check"><input type="checkbox" id="pb-ghost" checked> X-ray (show parts through the board)</label>
         <button class="btn suggested" id="pb-start">Start challenge</button>
       </div>
-      <div class="pb-wrap">
-        <figure><figcaption>Component side (what you planned)</figcaption><svg class="viz" id="pb-top" viewBox="0 0 382 236" tabindex="0" role="group" aria-label="Component side of the board. Arrow keys move between holes."></svg></figure>
-        <figure><figcaption>Solder side (what you're looking at while soldering)</figcaption><svg class="viz" id="pb-bot" viewBox="0 0 382 236" tabindex="0" role="group" aria-label="Solder side of the board. Arrow keys move between holes, Enter picks a hole during the challenge."></svg></figure>
+      <div class="seg pb-mob-tabs" id="pb-view" aria-label="Board side view">
+        <button data-v="both" aria-pressed="true">Both sides</button>
+        <button data-v="top">Component side</button>
+        <button data-v="bot">Solder side</button>
+      </div>
+      <div class="pb-wrap" id="pb-wrap">
+        <figure data-side="top"><figcaption>Component side (what you planned)</figcaption><svg class="viz" id="pb-top" viewBox="0 0 382 236" tabindex="0" role="group" aria-label="Component side of the board. Arrow keys move between holes."></svg></figure>
+        <figure data-side="bot"><figcaption>Solder side (what you're looking at while soldering)</figcaption><svg class="viz" id="pb-bot" viewBox="0 0 382 236" tabindex="0" role="group" aria-label="Solder side of the board. Arrow keys move between holes, Enter picks a hole during the challenge."></svg></figure>
       </div>
       <div class="pb-status" id="pb-status" aria-live="polite">Point at or tap a hole, or focus a board and use the arrow keys.</div>
     </div>
@@ -1345,11 +1351,11 @@
             <div class="dbg-actions" id="dbg-fixes"></div>
           </div>
         </div>
-        <div style="display:grid;gap:12px;align-content:start">
+        <div class="dbg-meter" style="display:grid;gap:12px;align-content:start">
           <div class="meter-lcd" aria-live="polite"><div class="mode" id="dbg-mode">MULTIMETER · READY</div><div class="reading" id="dbg-lcd">– – –</div></div>
           <div>
             <div class="small muted">Bench notebook:</div>
-            <div class="dbg-log" id="dbg-log"><div class="small muted">Run a check on the left to record a reading.</div></div>
+            <div class="dbg-log" id="dbg-log"><div class="small muted">Run a bench check to record a reading.</div></div>
           </div>
         </div>
       </div>

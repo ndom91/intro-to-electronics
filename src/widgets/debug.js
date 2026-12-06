@@ -48,7 +48,7 @@ export function initDebug() {
     const entries = logs[cur];
     logEl.innerHTML = entries.length
       ? entries.map(e => `<div class="dbg-entry"><b>${e.lcd}</b> · ${e.note}</div>`).join('')
-      : '<div class="small muted">Run a check on the left to record a reading.</div>';
+      : '<div class="small muted">Run a bench check to record a reading.</div>';
   }
   function load(idx) {
     cur = idx; const C = CASES[cur];

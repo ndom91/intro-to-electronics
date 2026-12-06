@@ -37,7 +37,8 @@ export function initSpotter() {
       e: '100 kΩ over 18 kΩ turns 12 V into ≈ 1.8 V (2.2 V at 14.4 V) for the ADC on GPIO34. High values mean it wastes only ~0.1 mA.',
       h: 'Two resistors in series from 12 V to GND, and the point between them goes to an analog input.' },
   };
-  const svg = $('#sp-svg'), qEl = $('#sp-q'), jobsEl = $('#sp-jobs'), fb = $('#sp-fb');
+  const svg = $('#sp-svg'), qEl = $('#sp-q'), jobsEl = $('#sp-jobs'), fb = $('#sp-fb'), chipsEl = $('#sp-chips');
+  const CHIP_NAMES = { r1: 'R1', r2: 'R2', r3: 'R3', r4: 'R4', r5: 'R5', r6: 'R6', r78: 'R7+8', r910: 'R9+10' };
   const solved = new Set(); let sel = null;
   const STATIC = `
     <text x="130" y="40" class="lbl">3.3 V</text><path class="wire" d="M130,50 H245"/>
@@ -76,10 +77,30 @@ export function initSpotter() {
     if (f) svg.querySelector(`.sp-item[data-id="${f}"]`)?.focus();
     $('#sp-score').textContent = `${solved.size} / ${Object.keys(ITEMS).length} done`;
     $('#sp-score').classList.toggle('all', solved.size === Object.keys(ITEMS).length);
+    if (chipsEl) {
+      chipsEl.innerHTML = '';
+      for (const id of Object.keys(ITEMS)) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', sel === id ? 'true' : 'false');
+        b.classList.toggle('done', solved.has(id));
+        b.textContent = CHIP_NAMES[id] + (solved.has(id) ? ' ✓' : '');
+        b.addEventListener('click', () => select(id, true));
+        chipsEl.appendChild(b);
+      }
+    }
   }
-  function select(id) {
+  function select(id, scrollIntoView = false) {
     sel = id; const it = ITEMS[id]; fb.hidden = true;
     qEl.innerHTML = `<b>${it.desc}.</b> ${solved.has(id) ? 'Already identified.' : 'What\'s its job?'}`;
+    if (scrollIntoView) {
+      const wrap = svg.parentElement;
+      if (wrap && wrap.scrollWidth > wrap.clientWidth) {
+        const [hx, , hw] = it.hit;
+        const frac = ((hx + hw / 2) - 28) / 732;
+        wrap.scrollTo({ left: Math.max(0, frac * wrap.scrollWidth - wrap.clientWidth / 2), behavior: 'smooth' });
+      }
+    }
     jobsEl.innerHTML = '';
     JOBS.forEach(([k, label]) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; if (solved.has(id)) b.disabled = k !== it.job;
