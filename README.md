@@ -8,7 +8,7 @@ circuits. It uses an ESP32 and an LED strip as a running example, with worked
 examples and small experiments you can play with as you learn. You don't need
 to have built a circuit before.
 
-**[Open the guide](https://ndom91.github.io/intro-to-electronics/)**
+[![Open the guide](https://img.shields.io/badge/Open%20the%20guide-2563eb?style=for-the-badge)](https://ndom91.github.io/intro-to-electronics/)
 
 ![The guide's opening page, showing its five chapters as a circuit diagram](./.github/assets/screenshot_001.png)
 
