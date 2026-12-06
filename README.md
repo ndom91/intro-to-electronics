@@ -1,5 +1,7 @@
 # Intro to Electronics
 
+![Screenshot](./.github/assets/screenshot_001.png)
+
 An interactive, single-file field guide to practical hobby electronics, aimed at
 people who have already soldered a project or two (ESP32, WLED, buck converters)
 and want to understand the *why*.
