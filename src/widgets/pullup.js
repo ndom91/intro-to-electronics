@@ -8,7 +8,7 @@ export function initPullup() {
   const VIH = 2.475, VIL = 0.825;
   function setPressed(v) { pressed = v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.textContent = v ? 'Pressed: release to let go' : 'Hold to press button'; draw(); }
   btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture?.(e.pointerId); setPressed(true); });
-  ['pointerup', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => setPressed(false)));
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => btn.addEventListener(ev, () => setPressed(false)));
   btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); setPressed(true); } });
   btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') setPressed(false); });
   btn.addEventListener('click', e => e.preventDefault());

@@ -12,7 +12,6 @@ export function initRc() {
     const fixed = segVal(scaleSeg) === 'fixed';
     $('#rc-r-o').textContent = si(R, 'Ω');
     $('#rc-tau').textContent = fmtT(tau); $('#rc-high').textContent = fmtT(tHigh); $('#rc-5tau').textContent = fmtT(5 * tau);
-    const tmax = fixed ? 0.05 : 6 * tau;
     const m = fixed
       ? drawAxes($('#rc-axes'), box, [0, 50], [0, 3.3], [0, 10, 20, 30, 40, 50], [0, 1, 2, 3, 3.3], v => v + ' ms', v => v + ' V', 'time (fixed 50 ms window)', '')
       : drawAxes($('#rc-axes'), box, [0, 6], [0, 3.3], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 3.3], v => v === 0 ? '0' : v + 'τ', v => v + ' V', 'time (τ = ' + fmtT(tau) + ')', '');

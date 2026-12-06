@@ -40,6 +40,17 @@ export function initSpotter() {
   const svg = $('#sp-svg'), qEl = $('#sp-q'), jobsEl = $('#sp-jobs'), fb = $('#sp-fb'), chipsEl = $('#sp-chips');
   const CHIP_NAMES = { r1: 'R1', r2: 'R2', r3: 'R3', r4: 'R4', r5: 'R5', r6: 'R6', r78: 'R7+8', r910: 'R9+10' };
   const solved = new Set(); let sel = null;
+  const chipBtns = {};
+  if (chipsEl) {
+    for (const id of Object.keys(ITEMS)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = CHIP_NAMES[id];
+      b.addEventListener('click', () => select(id, true));
+      chipsEl.appendChild(b);
+      chipBtns[id] = b;
+    }
+  }
   const STATIC = `
     <text x="130" y="40" class="lbl">3.3 V</text><path class="wire" d="M130,50 H245"/>
     <rect x="300" y="100" width="160" height="230" rx="10" fill="#e8f0f9" stroke="#1f5fae"/>
@@ -77,17 +88,10 @@ export function initSpotter() {
     if (f) svg.querySelector(`.sp-item[data-id="${f}"]`)?.focus();
     $('#sp-score').textContent = `${solved.size} / ${Object.keys(ITEMS).length} done`;
     $('#sp-score').classList.toggle('all', solved.size === Object.keys(ITEMS).length);
-    if (chipsEl) {
-      chipsEl.innerHTML = '';
-      for (const id of Object.keys(ITEMS)) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.setAttribute('aria-pressed', sel === id ? 'true' : 'false');
-        b.classList.toggle('done', solved.has(id));
-        b.textContent = CHIP_NAMES[id] + (solved.has(id) ? ' ✓' : '');
-        b.addEventListener('click', () => select(id, true));
-        chipsEl.appendChild(b);
-      }
+    for (const [id, b] of Object.entries(chipBtns)) {
+      b.setAttribute('aria-pressed', sel === id ? 'true' : 'false');
+      b.classList.toggle('done', solved.has(id));
+      b.textContent = CHIP_NAMES[id] + (solved.has(id) ? ' ✓' : '');
     }
   }
   function select(id, scrollIntoView = false) {

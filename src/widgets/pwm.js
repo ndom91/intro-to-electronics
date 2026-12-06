@@ -58,7 +58,7 @@ export function initPwm() {
   });
   guess.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); revealed = true; update(); } });
   guess.addEventListener('input', () => { if (revealed) update(); });
-  $('[data-reset]', $('#w-pwm')).addEventListener('click', () => { revealed = false; guess.value = ''; });
+  $('#w-pwm').addEventListener('widget:reset', () => { revealed = false; guess.value = ''; update(); });
   const onParam = () => { if (revealed) guess.value = ''; update(); };
   initSeg(ampSeg, onParam); initSeg(fSeg, onParam); dIn.addEventListener('input', onParam);
   const preset = (amp, duty, f, show) => { setSeg(ampSeg, amp); dIn.value = duty; setSeg(fSeg, f); revealed = show; guess.value = ''; update(); if (!show) guess.focus(); };

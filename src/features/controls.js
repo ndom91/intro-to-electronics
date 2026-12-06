@@ -59,6 +59,7 @@ export function initControls() {
         b.classList.remove('done');
         b.removeAttribute('aria-current');
       });
+      w.dispatchEvent(new CustomEvent('widget:reset'));
     });
   });
 
@@ -73,6 +74,7 @@ export function initControls() {
       if (out) inp.setAttribute('aria-valuetext', out.textContent);
     };
     inp.addEventListener('input', sync);
+    if (out) new MutationObserver(sync).observe(out, { childList: true, characterData: true, subtree: true });
     sync();
   });
 

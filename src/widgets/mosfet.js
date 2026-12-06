@@ -33,7 +33,6 @@ export function initMosfet() {
       <path stroke="${col}" stroke-width="2.5" fill="none" d="M170,118 H160 M160,112 V124 M160,132 V144 M160,152 V164 M170,158 H160 M160,138 H170 V200"/>
       <path d="M152,116 V166" stroke="${col}" stroke-width="2.5"/>
       <path d="M160,138 l8,-4 v8 z" fill="${col}"/>
-      <path class="wire" d="M170,118 V118"/>
       <text x="178" y="190" class="lbl-s">source</text>
       ${gnd(170, 200)}
       <text x="205" y="145" class="lbl-s">${P.name}</text><text x="205" y="159" class="lbl-s">${P.pkg}</text>`;

@@ -1,15 +1,12 @@
 /* ---------- tokens: bench-inspired, one colour = one meaning ---------- */
 :root {
   color-scheme: light;
-  --paper: #f3f6f5; --surface: #fff; --surface-2: #f6f8f7; --ink: #1d2a2f; --muted: #55636a; --faint: #8b979c;
+  --paper: #f3f6f5; --surface: #fff; --surface-2: #f6f8f7; --ink: #1d2a2f; --muted: #55636a;
   --line: #cdd8d4; --line-soft: #e3eae7;
   --signal: #1f5fae; --signal-dark: #174a88; --signal-soft: #e8f0f9;   /* signals, links, actions */
-  --current: #cf5a0c; --current-text: #9c4206;                           /* current flowing */
-  --rail: #c42b2b;                                                       /* + supply rail */
   --ok: #1b7a4b; --ok-ink: #145b38; --ok-bg: #e5f4eb;                    /* status only */
   --warn: #b98000; --warn-ink: #6e4d00; --warn-bg: #fcf2d6;
   --bad: #b3262d; --bad-ink: #8a1c22; --bad-bg: #fbe8e9;
-  --copper: #b8732e;
   --radius: 12px;
   --din: "DIN Alternate", "DIN 2014", "D-DIN", Bahnschrift, "DIN Next", system-ui, sans-serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;

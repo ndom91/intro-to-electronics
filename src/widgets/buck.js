@@ -72,10 +72,10 @@ export function initBuck() {
     }
   }));
   dIn.addEventListener('input', update); initSeg(phaseSeg, update);
-  $('[data-reset]', $('#w-buck')).addEventListener('click', () => {
+  $('#w-buck').addEventListener('widget:reset', () => {
     predicted = false;
     $$('.opt', pred).forEach(x => { x.disabled = false; x.classList.remove('right', 'wrong'); });
-    setTimeout(update);
+    update();
   });
   update();
 }

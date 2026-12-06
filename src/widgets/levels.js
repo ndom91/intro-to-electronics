@@ -22,7 +22,7 @@ export function initLevels() {
   function update() {
     const mode = segVal(modeSeg), VDD = +vdd.value, VOH = +voh.value;
     $('#lv-vdd-o').textContent = VDD.toFixed(2) + ' V'; $('#lv-voh-o').textContent = VOH.toFixed(2) + ' V';
-    let s = '', res, kind, html;
+    let s = '', res;
     if (mode === 'direct') {
       const r = row(50, 'WS2812B input (HIGH ≥ 0.7 × supply)', 0.3 * VDD, 0.7 * VDD, VDD, VOH, 'The ESP32');
       s = r.s; res = r;

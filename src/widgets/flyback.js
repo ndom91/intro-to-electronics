@@ -153,6 +153,6 @@ export function initFlyback() {
 
   dIn.addEventListener('change', resetView);
   $('#fly-go').addEventListener('click', go);
-  $('[data-reset]', $('#w-fly')).addEventListener('click', resetView);
+  $('#w-fly').addEventListener('widget:reset', resetView);
   resetView();
 }
