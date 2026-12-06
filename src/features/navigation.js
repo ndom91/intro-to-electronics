@@ -21,6 +21,13 @@ export function initNavigation() {
     });
   }
 
+  const POS_KEY = 'elec-from-1-pos';
+  const anchors = $$('main section[id], main h3[id]');
+  anchors.forEach(anchor => {
+    anchor.tabIndex = -1;
+  });
+
+  let saveT;
   addEventListener(
     'scroll',
     () => {
@@ -28,20 +35,6 @@ export function initNavigation() {
         ticking = true;
         requestAnimationFrame(spy);
       }
-    },
-    { passive: true },
-  );
-  spy();
-
-  const POS_KEY = 'elec-from-1-pos';
-  const anchors = $$('main section[id], main h3[id]');
-  anchors.forEach(anchor => {
-    anchor.tabIndex = -1;
-  });
-  let saveT;
-  addEventListener(
-    'scroll',
-    () => {
       clearTimeout(saveT);
       saveT = setTimeout(() => {
         let cur = null;
@@ -53,6 +46,7 @@ export function initNavigation() {
     },
     { passive: true },
   );
+  spy();
 
   let saved = '';
   try {
