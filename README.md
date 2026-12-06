@@ -29,8 +29,18 @@ components before relying on the numbers in a design.
 
 ## Run it locally
 
-Open `electronics-from-1.html` in a browser. The guide is a single HTML file and
-works offline, with no build step.
+```bash
+npm install
+npm run dev
+```
+
+To produce a single self-contained offline HTML file (`dist/index.html`):
+
+```bash
+npm run build
+```
+
+Run unit tests with `npm test`.
 
 ## Deployment
 
