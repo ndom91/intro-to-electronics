@@ -12,6 +12,10 @@
 .try button.done::before { content: "✓ "; }
 .widget-body { padding: 18px; display: grid; gap: 20px; }
 .widget-body.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; }
+.widget-body.nested { padding: 0; }
+.stack { display: grid; gap: 10px; align-content: start; }
+.stack-md { display: grid; gap: 12px; align-content: start; }
+.readouts.boxed { border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
 .controls { display: grid; gap: 16px; align-content: start; }
 .ctl { display: grid; gap: 6px; font-size: 14.5px; }
 .ctl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

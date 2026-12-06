@@ -1,5 +1,20 @@
 export const SVGNS = 'http://www.w3.org/2000/svg';
 
+export const PALETTE = {
+  ink: '#1d2a2f',
+  muted: '#55636a',
+  signal: '#1f5fae',
+  signalDark: '#174a88',
+  current: '#cf5a0c',
+  rail: '#c42b2b',
+  ok: '#1b7a4b',
+  okInk: '#145b38',
+  warn: '#b98000',
+  warnInk: '#6e4d00',
+  bad: '#b3262d',
+  badInk: '#8a1c22',
+};
+
 export function svgEl(tag, attrs = {}, parent) {
   const e = document.createElementNS(SVGNS, tag);
   for (const k in attrs) e.setAttribute(k, attrs[k]);

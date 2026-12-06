@@ -8,6 +8,7 @@
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
+<svg hidden aria-hidden="true"><symbol id="icon-bench" viewBox="0 0 40 40"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></symbol></svg>
 
 <a class="skip-link" href="#main">Skip to the guide</a>
 <header class="headerbar">
@@ -140,7 +141,7 @@
           <input type="range" id="gnd-off" min="-2.5" max="2.5" step="0.1" value="1.8"></label>
         <svg class="viz schematic" viewBox="0 0 300 130" role="img" aria-label="ESP32 on USB connected to an LED strip on a separate 5 volt PSU, with optional ground wire"><g id="gnd-sch"></g></svg>
       </div>
-      <div style="display:grid;gap:10px">
+      <div class="stack">
         <svg class="viz" viewBox="0 0 340 165" role="img" aria-label="Data signal as seen by the LED strip relative to its own ground"><g id="gnd-axes"></g><path id="gnd-sent" fill="none" stroke="#8b979c" stroke-width="1.5" stroke-dasharray="4 4"/><path id="gnd-seen" fill="none" stroke="#1f5fae" stroke-width="2.5"/></svg>
         <div>
           <div class="small muted" style="margin-bottom:4px">Strip output (supposed to show steady cool white):</div>
@@ -356,7 +357,7 @@
     <div class="mini-card"><h4>Parallel (both ends shared)</h4><p>Each branch connects between the same two nodes and sees the same <b>voltage</b>. Branch currents <b>add up</b>. Parallel resistors give a total resistance smaller than either one. LED strip pixels are powered in parallel, though real copper traces can lose voltage along the strip.</p></div>
   </div>
 
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench: see Rule 3 happen</span>
     <ol>
       <li>Set a bench supply to 5 V with a 100 mA limit. Connect a 1 kΩ resistor. Predict the current, then check for about 5 mA.</li>
@@ -451,7 +452,7 @@
     <span class="label">ESP32 pin limits</span>
     <p>When a GPIO (one of the microcontroller's input/output pins) supplies the LED, use the pin's output voltage under load, not an assumed 5 V. A 3.3 V ESP32 pin can droop as current rises. Check its datasheet for output voltage and drive limits at your chosen current. If the pin can't supply it directly, use a <a href="#transistors">transistor</a>.</p>
   </div>
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench</span>
     <ol>
       <li>Set your multimeter to <b>diode mode</b> (the ▷| symbol). Put the red probe on the LED's long leg (anode) and black on the short leg (cathode; if the legs are already trimmed, the flat edge on the plastic rim marks the cathode). It glows faintly and the meter shows V<sub>f</sub>: ≈ 1.8–2.0 V for red. Many meters can't push enough voltage for blue or white LEDs and just show "OL". That's normal.</li>
@@ -474,9 +475,9 @@
     <p class="widget-hint">Pick a wiring, then hold the button. The scope shows the pin voltage. The strip under it shows what <code>digitalRead()</code> returns. Dashed lines are the ESP32's input thresholds.</p>
     <div class="widget-body">
       <div class="seg" id="pu-mode"><button data-v="none" aria-pressed="true">No resistor</button><button data-v="pullup">10 kΩ pull-up</button><button data-v="pulldown">10 kΩ pull-down</button><button data-v="wire">Wire to 3.3 V (!)</button></div>
-      <div class="widget-body two" style="padding:0">
+      <div class="widget-body two nested">
         <svg class="viz schematic" id="pu-svg" viewBox="0 0 300 230" role="img" aria-label="Button and resistor schematic"><g id="pu-g"></g></svg>
-        <div style="display:grid;gap:10px">
+        <div class="stack">
           <canvas class="viz" id="pu-scope" width="640" height="300" role="img" aria-label="Scope: pin voltage over time, with the ESP32's HIGH and LOW thresholds"></canvas>
           <div class="btn-row"><button class="btn suggested" id="pu-btn" aria-pressed="false">Hold to press button</button><span class="small muted">Strip under the trace: blue = reads HIGH, grey = LOW.</span></div>
         </div>
@@ -654,14 +655,14 @@
     <p class="widget-hint">A 3.3 V supply feeds a chip through some wire. At 20 µs the chip's current jumps (WiFi transmits). At 120 µs it drops back.</p>
     <div class="try"><span>Try:</span><button type="button" data-try='{"#dc-cap": "0", "#dc-len": 0.3, "#dc-i": 350}'>No cap</button><button type="button" data-try='{"#dc-cap": "0.1", "#dc-len": 0.3, "#dc-i": 350}'>100 nF only</button><button type="button" data-try='{"#dc-cap": "10", "#dc-len": 0.3, "#dc-i": 350}'>Add 10 µF</button><button type="button" data-try='{"#dc-cap": "10", "#dc-len": 2, "#dc-i": 350}'>10 µF with 2 m of wire</button></div>
     <div class="widget-body">
-      <div class="widget-body two" style="padding:0">
+      <div class="widget-body two nested">
         <div class="controls">
           <div class="ctl"><span class="row"><span>Capacitor at the chip</span></span>
             <div class="seg" id="dc-cap"><button data-v="0" aria-pressed="true">None</button><button data-v="0.1">100 nF</button><button data-v="10">10 µF</button><button data-v="100">100 µF</button><button data-v="1000">1000 µF</button></div></div>
           <label class="ctl"><span class="row"><span>Wire length from supply</span><output id="dc-len-o"></output></span><input type="range" id="dc-len" min="0.05" max="2" step="0.05" value="0.3"></label>
           <label class="ctl"><span class="row"><span>Current jump</span><output id="dc-i-o"></output></span><input type="range" id="dc-i" min="50" max="800" step="10" value="350"></label>
         </div>
-        <div class="readouts" style="border:1px solid var(--line-soft);border-radius:8px;overflow:hidden">
+        <div class="readouts boxed">
           <div class="readout"><div class="k">Lowest voltage at chip</div><div class="v" id="dc-min">–</div></div>
           <div class="readout"><div class="k">Highest (on release)</div><div class="v" id="dc-max">–</div></div>
           <div class="readout"><div class="k">Steady droop (wire R)</div><div class="v" id="dc-ir">–</div></div>
@@ -796,7 +797,7 @@
     <p>The strip's copper traces are thin. At 5 V, a long run at full white loses enough voltage that the far end turns yellow or red (the blue LEDs need the most voltage and fade first). Feed + <b>and GND</b> at several points. 12 V strips suffer less: the same power needs less than half the current (5 ÷ 12), and the same voltage drop is a smaller share of 12 V.</p>
     <p>A middle feed can send current down the strip in both directions, but safe current depends on the strip's copper, connectors and wire. Treat the widget's feed spacing as a sketch: measure voltage under load, and choose a fuse for each feed.</p>
   </div>
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench</span>
     <ol>
       <li>Power a short section from a correctly rated bench supply, driven by a WLED controller set to white. Compare full white with half brightness. Divide the strip's current (excluding the controller) by the pixel count. Note whether WLED's limiter was active.</li>
@@ -838,7 +839,7 @@
   </div>
   <p><b>You've met this model before.</b> The loaded voltage divider in <a href="#dividers">Chapter 1</a> is the same story. From its output, a 33 kΩ / 10 kΩ divider on 12 V looks like a 2.8 V source with about 7.7 kΩ hidden inside (the two resistors in parallel). A 1 kΩ load drags it down to about 0.3 V. Voltage drop along an LED strip works the same way: every length of copper is a small hidden resistor.</p>
   <p class="small muted">Engineers call this a <b>Thévenin equivalent</b>: seen from the load, any linear source, however complicated, behaves like one voltage plus one resistor. Regulated supplies aren't linear, but within their rated current most behave close to this model.</p>
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench: measure your wire's hidden resistance</span>
     <ol>
       <li>Set a bench supply to 5.0 V. Connect a power resistor load (for example 10 Ω, 5 W, for about 0.5 A) through a long, thin pair of wires.</li>
@@ -978,7 +979,7 @@
         <label class="ctl"><span class="row"><span>β (min, from datasheet)</span><output id="bj-b-o"></output></span><input type="range" id="bj-b" min="30" max="300" step="10" value="100"></label>
         <label class="ctl"><span class="row"><span>Overdrive factor</span><output id="bj-k-o"></output></span><input type="range" id="bj-k" min="1" max="10" step="1" value="4"></label>
       </div>
-      <div class="readouts" style="border:1px solid var(--line-soft);border-radius:8px;overflow:hidden">
+      <div class="readouts boxed">
         <div class="readout"><div class="k">Base current</div><div class="v" id="bj-ib">–</div></div>
         <div class="readout"><div class="k">Exact R<sub>base</sub> (3.3 V)</div><div class="v" id="bj-r">–</div></div>
         <div class="readout"><div class="k">Use (round down)</div><div class="v" id="bj-rs">–</div></div>
@@ -1058,7 +1059,7 @@
     <span class="label">Your meter averages every busy signal, not just PWM</span>
     <p>A WS2812 data line isn't PWM, but it switches fast too, so a meter shows its average. That's why a <em>working</em> data pin can read 1–2 V. To see what a fast signal really does, you need a scope or a cheap logic analyser.</p>
   </div>
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench</span>
     <ol>
       <li>Set an ESP32 pin to 25 % PWM with <code>analogWrite(pin, 64)</code> in Arduino. WLED works too, but its gamma correction shifts the duty, so the numbers won't match exactly.</li>
@@ -1076,7 +1077,7 @@
     <p class="widget-hint">A 5 V relay coil (~70 mA) switched by an AO3400-class MOSFET. Watch where the orange coil current goes when the switch opens. Blue on the plot is the MOSFET's drain voltage.</p>
     <div class="try"><span>Try:</span><button type="button" data-try='{"#fly-d": false, "@click": "#fly-go"}'>Switch off, no diode</button><button type="button" data-try='{"#fly-d": true, "@click": "#fly-go"}'>Switch off, with diode</button></div>
     <div class="widget-body two">
-      <div style="display:grid;gap:12px">
+      <div class="stack-md">
         <div class="btn-row">
           <label class="check"><input type="checkbox" id="fly-d"> Flyback diode across the coil</label>
           <button class="btn suggested" id="fly-go">Switch off</button>
@@ -1145,7 +1146,7 @@
     </tbody>
   </table></div>
   <p><b>Why 12 V × duty?</b> The inductor and cap smooth the switch node's 0/12 V square wave into its average, just as the multimeter averaged PWM in the <a href="#pwm">PWM widget</a>. The buck's controller adjusts the duty all the time to hold 5 V as the load and input change. An LM2596 switches at a fixed 150 kHz. An MP1584 runs at up to 1.5 MHz, so it needs a much smaller inductor.</p>
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench: find the loop on a buck module</span>
     <ol>
       <li>Find the inductor: usually the biggest part, a black block or a copper ring, marked something like <b>330</b> (33 µH) on an LM2596 module. MP1584 modules use smaller values, such as <b>4R7</b> (4.7 µH).</li>
@@ -1181,7 +1182,7 @@
     <span class="label">Don't use the cheap BSS138 "bidirectional level shifter" boards for LEDs</span>
     <p>They're great for I²C. They work by pulling the 5 V side up through a 10 kΩ resistor, so rising edges are slow, the RC problem from Chapter 2. At WS2812's 800 kHz that's often too slow. The TXB0108-style "auto-direction" boards misbehave too. Use a <b>74AHCT125</b> or <b>74HCT245</b>.</p>
   </div>
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench</span>
     <p>See the threshold-vs-fully-on story with your own eyes:</p>
     <ol>
@@ -1267,7 +1268,7 @@
       <div class="pb-status" id="pb-status" aria-live="polite">Point at or tap a hole, or focus a board and use the arrow keys.</div>
     </div>
   </div>
-  <div class="callout bench"><svg class="bench-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="4" fill="#fff" stroke="#1b7a4b" stroke-width="2"/><rect x="12" y="7" width="16" height="8" rx="1.5" fill="#e5f4eb" stroke="#1b7a4b" stroke-width="1.5"/><circle cx="20" cy="24" r="5" fill="none" stroke="#1b7a4b" stroke-width="2"/><path d="M20 24 L23 21" stroke="#1b7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="33" r="1.7" fill="#1d2a2f"/><circle cx="26" cy="33" r="1.7" fill="#c42b2b"/></svg>
+  <div class="callout bench"><svg class="bench-icon" aria-hidden="true"><use href="#icon-bench"/></svg>
     <span class="label">On the bench</span>
     <p>Before soldering anything, push the parts into the board, flip it the way you'll solder, and photograph the solder side with your phone. Mark the photo up with the connections you need. Then solder from the photo, not from your head.</p>
   </div>
@@ -1341,7 +1342,7 @@
     <p class="widget-hint">Three classic WLED build faults. Pick a board, run bench checks with your multimeter to see what's actually happening, then choose the fix.</p>
     <div class="widget-body">
       <div class="seg" id="dbg-case"><button data-v="0" aria-pressed="true">Board 1: Fresh solder job</button><button data-v="1">Board 2: Dark strip</button><button data-v="2">Board 3: Wild flicker</button></div>
-      <div class="widget-body two" style="padding:0">
+      <div class="widget-body two nested">
         <div class="controls">
           <div class="pb-status" id="dbg-sym"></div>
           <div class="ctl"><span class="row"><span>1. Run bench checks</span></span>
@@ -1351,7 +1352,7 @@
             <div class="dbg-actions" id="dbg-fixes"></div>
           </div>
         </div>
-        <div class="dbg-meter" style="display:grid;gap:12px;align-content:start">
+        <div class="dbg-meter stack-md">
           <div class="meter-lcd" aria-live="polite"><div class="mode" id="dbg-mode">MULTIMETER · READY</div><div class="reading" id="dbg-lcd">– – –</div></div>
           <div>
             <div class="small muted">Bench notebook:</div>
