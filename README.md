@@ -1,25 +1,43 @@
-# Intro to Electronics
+# Electronics, from 1
 
-![Screenshot](./.github/assets/screenshot_001.png)
+Why does an LED need a resistor? What is that capacitor doing next to a chip?
+And how can a tiny microcontroller switch a much bigger load?
 
-An interactive, single-file field guide to practical hobby electronics, aimed at
-people who have already soldered a project or two (ESP32, WLED, buck converters)
-and want to understand the *why*.
+Electronics, from 1 is an interactive field guide to the ideas behind practical
+circuits. It uses an ESP32 and an LED strip as a running example, with worked
+examples and small experiments you can play with as you learn. You don't need
+to have built a circuit before.
 
-Open `electronics-from-1.html` in a browser. No build step, no network needed.
+**[Open the guide](https://ndom91.github.io/intro-to-electronics/)**
 
-The site is also deployed with GitHub Pages. To enable deployment, set the Pages
-source to **GitHub Actions** in the repository settings. Pushes to `main` then
-publish the page at https://ndom91.github.io/intro-to-electronics/.
+![The guide's opening page, showing its five chapters as a circuit diagram](./.github/assets/screenshot_001.png)
 
-## Chapters
+## What you'll learn
 
-0. The mental model: voltage, current loops, Ohm's law, power
-1. Why that resistor is there: LEDs, pull-ups, dividers, data lines
-2. Capacitors and power: decoupling, RC timing, LDO vs buck, PSU budgets
-3. Transistors and MOSFETs: switching loads, flyback diodes, logic levels
-4. Perfboard and datasheets: layout workflow, the mirror problem, debugging
+- **The basics:** voltage, current, resistance, power and how a circuit forms a loop.
+- **Resistors:** limiting current, pull-ups, voltage dividers and data lines.
+- **Capacitors and power:** decoupling, timing, regulators and power budgets.
+- **Transistors:** using a small signal to switch a load, plus PWM and flyback diodes.
+- **Putting it together:** building on perfboard, reading datasheets and debugging.
 
-Each chapter has interactive widgets, bench exercises and a self-check quiz.
-Widget numbers are realistic but simplified. Check real datasheets before
-relying on them for a design.
+Each chapter has interactive widgets, bench exercises and a self-check. Start at
+the beginning or jump to a question you're curious about. There's also a cheat
+sheet for when you need a quick reminder.
+
+The examples use simplified models, so check the datasheets for your actual
+components before relying on the numbers in a design.
+
+## Run it locally
+
+Open `electronics-from-1.html` in a browser. The guide is a single HTML file and
+works offline, with no build step.
+
+## Deployment
+
+GitHub Actions publishes the guide to GitHub Pages when changes are pushed to
+`main`. The Pages source must be set to **GitHub Actions** in the repository
+settings.
+
+## License
+
+MIT
